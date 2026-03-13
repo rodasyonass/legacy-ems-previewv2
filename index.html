@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Legacy EMS — Interactive Prototype v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── THEME ─────────────────────────────────────── */
+[data-theme="dark"]{
+  --bg:#0d1117; --bg2:#161c2a; --surface:#1c2438;
+  --surface2:#232d45; --surface3:#2b3655;
+  --border:#2e3d5e; --border2:#3d5080;
+  --accent:#4f8ef7; --accent-h:#2563eb;
+  --accent2:#7db4ff;
+  --accent-bg:rgba(79,142,247,.14); --accent-border:rgba(79,142,247,.30);
+  --green:#34d399; --green-bg:rgba(52,211,153,.10); --green-border:rgba(52,211,153,.28);
+  --red:#f87171;
+  --text:#eef2ff; --text2:#9baacf; --text3:#6478a8;
+  --shadow:0 8px 32px rgba(0,0,0,.55); --shadow-sm:0 2px 8px rgba(0,0,0,.35);
+  --topbar-bg:rgba(13,17,23,.95);
+  --logo-bg:linear-gradient(135deg,#1d4ed8,#4f8ef7);
+}
+[data-theme="light"]{
+  --bg:#e8edf8; --bg2:#ffffff; --surface:#ffffff;
+  --surface2:#f0f4fd; --surface3:#e2e8f8;
+  --border:#d0d8ef; --border2:#b0bcd8;
+  --accent:#2563eb; --accent-h:#1d4ed8;
+  --accent2:#1d4ed8;
+  --accent-bg:rgba(37,99,235,.07); --accent-border:rgba(37,99,235,.20);
+  --green:#15803d; --green-bg:rgba(21,128,61,.07); --green-border:rgba(21,128,61,.22);
+  --red:#dc2626;
+  --text:#0f1423; --text2:#44537a; --text3:#7a88b0;
+  --shadow:0 4px 24px rgba(30,50,120,.10); --shadow-sm:0 1px 6px rgba(30,50,120,.07);
+  --topbar-bg:rgba(232,237,248,.97);
+  --logo-bg:linear-gradient(135deg,#1d4ed8,#3b82f6);
+}
+
+/* ─── BASE ───────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .2s,color .2s;}
+svg.ico{display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;}
+.icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* ─── PROGRESS BAR ───────────────────────────────── */
+.progress-bar-wrap{height:3px;background:var(--border);position:sticky;top:54px;z-index:199;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .35s cubic-bezier(.4,0,.2,1);}
+
+/* ─── WELCOME OVERLAY ────────────────────────────── */
+.welcome-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .3s ease;}
+.welcome-overlay.hidden{display:none;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.welcome-card{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:32px 28px 28px;max-width:420px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6);text-align:center;}
+.welcome-logo-wrap{width:64px;height:64px;background:var(--logo-bg);border-radius:18px;display:grid;place-items:center;margin:0 auto 16px;color:#fff;font-size:24px;font-weight:800;box-shadow:0 8px 24px rgba(59,130,246,.35);}
+.welcome-title{font-size:22px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.welcome-sub{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:20px;}
+.welcome-tips{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:22px;text-align:left;display:flex;flex-direction:column;gap:10px;}
+.welcome-tip{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--text2);line-height:1.5;}
+.welcome-tip-icon{width:24px;height:24px;border-radius:7px;background:var(--accent-bg);border:1px solid var(--accent-border);display:grid;place-items:center;color:var(--accent);flex-shrink:0;margin-top:0px;}
+.welcome-start-btn{width:100%;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:11px;font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.welcome-start-btn:hover{background:var(--accent-h);transform:translateY(-1px);}
+
+/* ─── HINT PULSE ─────────────────────────────────── */
+@keyframes hint-pulse{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.4)}50%{box-shadow:0 0 0 6px rgba(59,130,246,0)}}
+.hint-pulse{animation:hint-pulse 1.8s ease 1s 3;}
+
+/* ─── CLIENT TOPBAR (replaces prototype nav) ─────── */
+.topbar{position:sticky;top:0;z-index:200;background:var(--topbar-bg);border-bottom:1px solid var(--border);backdrop-filter:blur(16px);height:54px;display:flex;align-items:center;padding:0 20px;gap:14px;}
+.tb-brand{display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.tb-logo{width:30px;height:30px;background:var(--logo-bg);border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;}
+.tb-name{font-weight:700;font-size:14px;}
+.tb-badge{font-size:9px;font-weight:700;background:var(--accent-bg);color:var(--accent2);border:1px solid var(--accent-border);border-radius:20px;padding:2px 8px;letter-spacing:1.2px;text-transform:uppercase;}
+.tb-sep{width:1px;height:22px;background:var(--border);flex-shrink:0;}
+.dev-sw{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px;}
+.dev-btn{display:flex;align-items:center;gap:5px;padding:5px 13px;border-radius:6px;border:none;background:transparent;color:var(--text2);font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+.dev-btn:hover{color:var(--text);}
+.dev-btn.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm);}
+.theme-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:grid;place-items:center;transition:all .15s;flex-shrink:0;color:var(--text2);margin-left:auto;}
+.theme-btn:hover{background:var(--surface3);color:var(--text);}
+/* rate override */
+.l-rate-wrap{display:flex;align-items:center;gap:5px;}
+.l-override-badge{font-size:8px;font-weight:700;background:rgba(245,158,11,.15);color:#b45309;border:1px solid rgba(245,158,11,.35);border-radius:4px;padding:1px 5px;cursor:pointer;white-space:nowrap;}
+[data-theme="dark"] .l-override-badge{background:rgba(245,158,11,.2);color:#fbbf24;}
+.l-override-input{width:54px;font-size:10px;padding:2px 4px;border:1px solid rgba(245,158,11,.5);border-radius:4px;background:rgba(245,158,11,.07);color:var(--text);font-family:'DM Mono',monospace;text-align:center;}
+/* section toggles — redesigned */
+.sec-toggle-grid{display:flex;flex-direction:column;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:10px;}
+.sec-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:7px 13px;background:var(--surface);border-bottom:1px solid var(--border);gap:10px;cursor:pointer;transition:background .1s;}
+.sec-toggle-row:last-child{border-bottom:none;}
+.sec-toggle-row.on{background:var(--surface);}
+.sec-toggle-row:active{background:var(--surface2);}
+.sec-toggle-left{display:flex;align-items:center;gap:9px;flex:1;min-width:0;}
+.sec-toggle-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);flex-shrink:0;}
+.sec-toggle-row.on .sec-toggle-dot{background:#22C55E;}
+.sec-toggle-label{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sec-toggle-row:not(.on) .sec-toggle-label{color:var(--text2);}
+.toggle-pill{width:32px;height:18px;border-radius:9px;background:var(--border2);position:relative;flex-shrink:0;transition:background .2s;}
+.toggle-pill.on{background:#22C55E;}
+.toggle-pill::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle-pill.on::after{transform:translateX(14px);}
+.sec-divider-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:4px 13px 3px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.w-toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.w-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer;gap:10px;transition:border-color .15s,background .15s;}
+.w-toggle-row.on{border-color:var(--accent-border);background:var(--accent-bg);}
+.w-toggle-row:not(.on) .sec-toggle-label{color:var(--text2);}
+.w-toggle-row .sec-toggle-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);flex-shrink:0;}
+.w-toggle-row.on .sec-toggle-dot{background:#22C55E;}
+.tb-screen-pill{font-size:10px;font-weight:700;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;white-space:nowrap;font-family:'DM Mono',monospace;}
+
+/* ─── STAGE ──────────────────────────────────────── */
+.stage{display:flex;align-items:flex-start;justify-content:center;padding:36px 24px 48px;min-height:calc(100vh - 54px);background:radial-gradient(ellipse 60% 40% at 15% 60%,rgba(59,130,246,.04) 0%,transparent 100%),radial-gradient(ellipse 50% 30% at 85% 20%,rgba(37,99,235,.03) 0%,transparent 100%);position:relative;}
+.stage::before{content:'';position:absolute;inset:0;background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:24px 24px;opacity:.4;pointer-events:none;}
+
+/* ─── FRAMES ─────────────────────────────────────── */
+.device-wrap{z-index:1;}
+.dw-phone{width:390px;}
+.phone-frame{background:var(--bg2);border-radius:48px;border:2.5px solid var(--border2);box-shadow:var(--shadow),inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden;}
+.phone-notch-bar{height:50px;background:var(--bg2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;position:relative;}
+.phone-notch{width:110px;height:30px;background:var(--bg);border-radius:0 0 18px 18px;position:absolute;top:0;left:50%;transform:translateX(-50%);}
+.phone-status{position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;font-weight:700;}
+.ps-time{color:var(--text);}
+.ps-icons{display:flex;gap:6px;align-items:center;color:var(--text2);}
+
+.dw-laptop{width:min(880px,calc(100vw - 48px));}
+.laptop-frame{background:var(--surface);border-radius:10px 10px 0 0;border:2px solid var(--border2);border-bottom:none;box-shadow:var(--shadow);overflow:hidden;}
+.browser-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;align-items:center;gap:8px;}
+.browser-dots{display:flex;gap:6px;}
+.browser-dot{width:11px;height:11px;border-radius:50%;}
+.browser-dot.r{background:#ff5f57;}.browser-dot.y{background:#ffbd2e;}.browser-dot.g{background:#28c840;}
+.browser-url{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.laptop-stand{height:16px;background:linear-gradient(to bottom,var(--surface),var(--bg2));border:2px solid var(--border2);border-top:none;}
+.laptop-base{width:55%;margin:0 auto;height:8px;background:var(--bg2);border-radius:0 0 8px 8px;border:2px solid var(--border2);border-top:none;}
+
+.dw-desktop{width:min(1080px,calc(100vw - 48px));}
+.desktop-frame{background:var(--surface);border-radius:8px;border:2px solid var(--border2);box-shadow:var(--shadow);overflow:hidden;}
+.desktop-stand{width:3px;height:36px;background:var(--surface2);margin:0 auto;border:1px solid var(--border);}
+.desktop-base{width:28%;height:8px;background:var(--surface2);margin:0 auto;border-radius:0 0 6px 6px;border:1px solid var(--border);border-top:none;}
+
+/* ─── VIEWPORT ───────────────────────────────────── */
+.app-vp{background:var(--bg);overflow:hidden;}
+.dw-phone .app-vp{height:750px;overflow:hidden;display:flex;flex-direction:column;}
+.dw-laptop .app-vp{height:548px;}
+.dw-desktop .app-vp{height:632px;}
+
+/* ─── WIDE LAYOUT ────────────────────────────────── */
+.layout-wide{display:flex;height:100%;}
+.dw-phone .layout-wide{display:none;}
+.w-sidebar{width:210px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+.dw-laptop .w-sidebar{width:185px;}
+.w-sb-header{padding:14px 14px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;}
+.w-logo{width:28px;height:28px;background:var(--logo-bg);border-radius:7px;display:grid;place-items:center;color:#fff;flex-shrink:0;}
+.w-brand-name{font-weight:700;font-size:13px;}
+.w-nav-sec{padding:12px 10px 4px;}
+.w-nav-lbl{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1.5px;padding:0 6px 7px;}
+.w-nav-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);transition:all .12s;margin-bottom:1px;}
+.w-nav-item:hover{background:var(--surface2);color:var(--text);}
+.w-nav-item.active{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-border);}
+.w-nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;}
+.w-main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.w-topbar2{background:var(--bg2);padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.w-page-title{font-weight:700;font-size:15px;}
+.w-page-sub{font-size:11px;color:var(--text2);margin-top:1px;}
+.w-tb-actions{margin-left:auto;display:flex;gap:8px;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;border:none;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent-h);}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--surface3);color:var(--text);}
+
+.w-steps{display:flex;align-items:center;gap:5px;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.ws-item{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;}
+.ws-item.done{color:var(--text2);}
+.ws-item.active{color:var(--accent);}
+.ws-num{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;background:var(--surface2);border:1px solid var(--border);flex-shrink:0;}
+.ws-item.done .ws-num{background:var(--accent);border-color:var(--accent);color:#fff;}
+.ws-item.active .ws-num{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);}
+.ws-sep{width:20px;height:1px;background:var(--border);flex-shrink:0;}
+.w-content{padding:18px;flex:1;overflow-y:auto;}
+
+/* ─── MOBILE LAYOUT ──────────────────────────────── */
+.layout-mobile{display:flex;flex-direction:column;height:100%;}
+.dw-laptop .layout-mobile,.dw-desktop .layout-mobile{display:none;}
+.m-screen{display:none;flex-direction:column;flex:1;min-height:0;}
+.m-screen.active{display:flex;}
+.m-appbar{background:var(--bg2);padding:11px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.m-logo{width:28px;height:28px;background:var(--logo-bg);border-radius:7px;display:grid;place-items:center;color:#fff;flex-shrink:0;font-weight:800;font-size:11px;}
+.m-back{width:28px;height:28px;background:var(--surface2);border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid var(--border);flex-shrink:0;color:var(--text2);}
+.m-title{font-size:14px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.m-sub{font-size:10px;color:var(--text2);}
+.m-steps{display:flex;gap:3px;padding:8px 14px 8px;background:var(--bg2);flex-shrink:0;}
+.m-step{height:2.5px;flex:1;border-radius:2px;background:var(--border);transition:background .2s;}
+.m-step.done{background:var(--accent);}
+.m-step.active{background:var(--accent2);}
+.m-scroll{flex:1;min-height:0;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:10px;}
+.m-tabbar{background:var(--bg2);border-top:1px solid var(--border);display:flex;padding:6px 0 16px;flex-shrink:0;}
+.m-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;opacity:.4;padding:4px;transition:opacity .15s;}
+.m-tab.active{opacity:1;}
+.m-tab-lbl{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.m-tab.active .m-tab-lbl{color:var(--accent);}
+.m-navbtns{display:flex;gap:8px;padding:10px 13px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;}
+.m-navbtn{flex:1;padding:11px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;}
+.m-navbtn.prev{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.m-navbtn.next{background:var(--accent);color:#fff;}
+.m-navbtn.next:hover{background:var(--accent-h);}
+
+/* ─── SHARED COMPONENTS ──────────────────────────── */
+.sec-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);padding:2px 0;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.card-header{padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;justify-content:space-between;}
+
+.proj-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px;}
+.proj-card:hover{border-color:var(--accent);background:var(--surface2);}
+.proj-icon{width:40px;height:40px;background:var(--logo-bg);border-radius:10px;display:grid;place-items:center;flex-shrink:0;color:#fff;}
+.proj-name{font-size:13px;font-weight:600;}
+.proj-addr{font-size:11px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.proj-meta{display:flex;gap:5px;margin-top:6px;}
+.tag{font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase;display:inline-flex;align-items:center;gap:3px;}
+.tag-b{background:var(--accent-bg);color:var(--accent);}
+.tag-slate{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.tag-g{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+
+.day-row{padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .1s;}
+.day-row:last-child{border-bottom:none;}
+.day-row:hover{background:var(--surface2);}
+.day-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.day-dot.done{background:var(--green);}
+.day-dot.pend{background:var(--accent);}
+.day-name{font-size:13px;font-weight:600;}
+.day-cost{font-size:11px;color:var(--text2);margin-top:1px;}
+.day-dl{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--text2);}
+
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field textarea,.field select{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;width:100%;transition:border-color .15s;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3);}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5;}
+
+.labor-grid{display:grid;grid-template-columns:1fr 46px 46px 46px;gap:3px;}
+.labor-hdr{padding:7px 13px;background:var(--bg2);font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;}
+.labor-row{padding:9px 13px;border-bottom:1px solid var(--border);align-items:center;}
+.labor-row:last-child{border-bottom:none;}
+.l-cls{font-size:12px;font-weight:600;}
+.l-rate{font-size:10px;color:var(--text2);margin-top:1px;font-family:'DM Mono',monospace;}
+.l-inp{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px;color:var(--text);font-size:12px;font-family:'DM Mono',monospace;text-align:center;width:100%;outline:none;transition:border-color .15s;}
+.l-inp:focus{border-color:var(--accent);}
+.labor-total{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:var(--accent-bg);border-top:1px solid var(--accent-border);}
+/* compact labor cards — mobile */
+.lc-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;}
+.lc-del-btn{background:none;border:none;padding:4px 5px;cursor:pointer;color:var(--text3);border-radius:6px;display:flex;align-items:center;flex-shrink:0;transition:background .1s,color .1s;}
+.lc-del-btn:hover{background:#fee2e2;color:#ef4444;}
+.lc-ov{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.02);}
+.lc-top{display:flex;align-items:center;gap:8px;padding:9px 11px 7px;}
+.lc-left{flex:1;min-width:0;}
+.lc-cls{font-size:13px;font-weight:700;color:var(--text);line-height:1.2;}
+.lc-rate-row{display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap;}
+.lc-rate{font-size:9px;color:var(--text2);font-family:'DM Mono',monospace;}
+.lc-rate-ov{color:#b45309 !important;font-weight:600;}
+[data-theme="dark"] .lc-rate-ov{color:#fbbf24 !important;}
+.lc-inputs{display:flex;gap:5px;flex-shrink:0;}
+.lc-inp-col{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.lc-inp-lbl{font-size:8px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;}
+.lc-inp{width:42px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 2px;color:var(--text);font-size:14px;font-family:'DM Mono',monospace;text-align:center;outline:none;transition:border-color .15s;}
+.lc-inp:focus{border-color:var(--accent);}
+.lc-name-wrap{padding:0 11px 9px;}
+.lc-names{width:100%;border:1px solid var(--border);border-radius:6px;background:var(--bg2);padding:5px 9px;font-size:11px;color:var(--text2);font-family:'Outfit',sans-serif;outline:none;box-sizing:border-box;transition:border-color .15s;}
+.lc-names:focus{background:var(--bg);color:var(--text);border-color:var(--accent);}
+.lc-names::placeholder{color:var(--text3);}
+.lc-total{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:10px;font-size:12px;font-weight:700;color:var(--text);}
+.ml-ov-badge{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:4px;font-size:8px;font-weight:700;background:rgba(245,158,11,.18);color:#b45309;border:1px solid rgba(245,158,11,.35);white-space:nowrap;cursor:pointer;font-family:'Outfit',sans-serif;}
+[data-theme="dark"] .ml-ov-badge{color:#fbbf24;}
+.ml-hdr>div{font-size:9px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.9px;}
+.ml-row{display:grid;grid-template-columns:1fr 44px 44px 44px;align-items:center;padding:8px 13px;border-bottom:1px solid var(--border);gap:4px;}
+.ml-left{min-width:0;}
+.ml-cls{font-size:13px;font-weight:700;color:var(--text);line-height:1.2;}
+.ml-rate-line{font-size:10px;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.ml-edit-btn{height:18px;padding:0 7px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:9px;font-weight:600;color:var(--text2);flex-shrink:0;transition:all .15s;}
+.ml-edit-btn:hover,.ml-edit-btn:active{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);}
+/* editing state */
+.ml-editing{background:rgba(245,158,11,.04);border-left:3px solid #f59e0b;padding-left:10px;}
+.ml-edit-hint{font-size:9px;font-weight:500;color:#b45309;margin-left:4px;}
+.ml-rate-edit-row{display:flex;align-items:center;gap:5px;margin-top:3px;}
+.ml-rate-inp{font-size:11px;font-family:'DM Mono',monospace;width:58px;padding:3px 6px;border-radius:6px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.08);color:var(--text);outline:none;}
+.ml-ot-calc{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;white-space:nowrap;}
+.ml-set-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;border:none;font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s;white-space:nowrap;}
+.ml-set-btn:hover{background:var(--accent-h);}
+/* overridden state */
+.ml-overridden{background:rgba(245,158,11,.03);}
+.ml-overridden .ml-cls{color:var(--text);}
+.ml-rate-ov{color:#b45309 !important;font-weight:600;}
+[data-theme="dark"] .ml-rate-ov{color:#fbbf24 !important;}
+.ml-ov-badge{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:5px;font-size:9px;font-weight:700;background:rgba(245,158,11,.18);color:#b45309;border:1px solid rgba(245,158,11,.35);white-space:nowrap;cursor:pointer;font-family:'Outfit',sans-serif;}
+[data-theme="dark"] .ml-ov-badge{color:#fbbf24;}
+/* inputs */
+.ml-inp{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:5px 2px;color:var(--text);font-size:14px;font-family:'DM Mono',monospace;text-align:center;width:100%;outline:none;transition:border-color .15s;}
+.ml-inp:focus{border-color:var(--accent);}
+/* total */
+.ml-total{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:var(--accent-bg);border-bottom:1px solid var(--accent-border);}
+.ml-tot-lbl{font-size:12px;font-weight:700;color:var(--text);}
+.ml-tot-val{font-size:16px;font-weight:800;font-family:'DM Mono',monospace;color:var(--accent);}
+.m-labor-header{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.m-labor-cls{font-size:12px;font-weight:700;color:var(--text);}
+.m-labor-rate-row{display:flex;align-items:center;gap:5px;margin-top:3px;}
+/* STATE 1 — default: rate is a tappable chip */
+.m-rate-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:'DM Mono',monospace;color:var(--text2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:2px 7px 2px 6px;cursor:pointer;transition:border-color .15s,background .15s;}
+.m-rate-chip:active{border-color:var(--accent);background:var(--accent-bg);}
+.m-rate-chip-icon{width:10px;height:10px;opacity:.45;flex-shrink:0;}
+/* STATE 2 — editing: input field active with amber ring */
+.m-rate-editing{display:inline-flex;align-items:center;gap:5px;}
+.m-rate-inp{font-size:11px;font-family:'DM Mono',monospace;width:56px;padding:2px 6px;border-radius:5px;border:1.5px solid #f59e0b;background:rgba(245,158,11,.08);color:var(--text);outline:none;}
+.m-rate-ot-preview{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;}
+.m-rate-confirm{font-size:9px;font-weight:700;background:#22C55E;color:#fff;border:none;border-radius:4px;padding:3px 7px;cursor:pointer;}
+/* STATE 3 — overridden: amber badge + editable value */
+.m-rate-overridden{display:inline-flex;align-items:center;gap:5px;}
+.m-rate-ov-val{font-size:10px;font-family:'DM Mono',monospace;color:#b45309;font-weight:700;}
+[data-theme="dark"] .m-rate-ov-val{color:#fbbf24;}
+.m-rate-ov-badge{font-size:9px;font-weight:700;background:rgba(245,158,11,.18);color:#b45309;border:1px solid rgba(245,158,11,.35);border-radius:4px;padding:1px 5px;cursor:pointer;}
+[data-theme="dark"] .m-rate-ov-badge{color:#fbbf24;}
+.m-labor-override-on{border-color:rgba(245,158,11,.35);}
+.m-labor-override-on .m-labor-header{background:rgba(245,158,11,.06);border-bottom-color:rgba(245,158,11,.2);}
+.m-labor-override-on .m-labor-cls{color:var(--text);}
+.override-set-badge{font-size:9px;font-weight:700;background:rgba(245,158,11,.18);color:#b45309;border:1px solid rgba(245,158,11,.4);border-radius:4px;padding:2px 6px;}
+[data-theme="dark"] .override-set-badge{color:#fbbf24;}
+.m-labor-inputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 12px;}
+.m-labor-inp-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.m-labor-inp-lbl{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;}
+.m-labor-inp{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px 4px;color:var(--text);font-size:15px;font-family:'DM Mono',monospace;text-align:center;width:100%;outline:none;transition:border-color .15s;}
+.m-labor-inp:focus{border-color:var(--accent);}
+/* state hint bar */
+.m-labor-state-hint{font-size:10px;color:var(--text2);display:flex;align-items:center;gap:5px;padding:7px 12px 0;}
+.l-tot-lbl{font-size:12px;font-weight:700;}
+.l-tot-amt{font-size:15px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace;}
+
+.mat-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);}
+.mat-row:last-child{border-bottom:none;}
+.mat-name{flex:1;font-size:13px;}
+.mat-cost{font-size:12px;font-family:'DM Mono',monospace;color:var(--text);}
+.rm-btn{width:22px;height:22px;background:rgba(248,113,113,.1);border-radius:50%;display:grid;place-items:center;cursor:pointer;border:none;color:var(--red);flex-shrink:0;}
+
+.photo-sec-lbl{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;padding:10px 13px 7px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:5px;}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:10px 13px;}
+.photo-slot{aspect-ratio:4/3;border-radius:9px;background:var(--bg2);border:1.5px dashed var(--border2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:4px;transition:all .15s;color:var(--text3);}
+.photo-slot:hover{border-color:var(--accent);color:var(--accent);}
+.photo-slot.filled{border-style:solid;border-color:var(--border);background:var(--surface2);color:var(--green);}
+.photo-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+
+.notes-field{padding:12px 13px;border-bottom:1px solid var(--border);}
+.notes-field:last-child{border-bottom:none;}
+.notes-lbl{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+.notes-ta{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:12px;line-height:1.6;resize:none;outline:none;min-height:65px;transition:border-color .15s;}
+.notes-ta:focus{border-color:var(--accent);}
+
+.tot-banner{background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-between;}
+.tot-lbl{font-size:11px;color:var(--text2);}
+.tot-sub{font-size:10px;color:var(--text2);margin-top:2px;}
+.tot-amt{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;color:var(--accent);}
+
+.gen-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .15s;}
+.gen-btn:hover{background:var(--accent-h);transform:translateY(-1px);}
+.gen-btn.sec{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.gen-btn.sec:hover{background:var(--surface3);transform:none;}
+
+.dl-card{background:var(--green-bg);border:1px solid var(--green-border);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;}
+.dl-title{font-size:13px;font-weight:700;color:var(--green);}
+.dl-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+.dl-link{font-size:12px;font-weight:700;color:var(--accent);text-decoration:underline;cursor:pointer;margin-top:5px;display:inline-flex;align-items:center;gap:4px;}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:11px;}
+.stat-val{font-size:18px;font-weight:700;font-family:'DM Mono',monospace;}
+.stat-key{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+.info-pill{display:inline-flex;align-items:center;gap:5px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--accent2);font-weight:500;}
+.search-wrap{padding:10px 13px 4px;}
+.search-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:9px 16px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;}
+.search-inp::placeholder{color:var(--text3);}
+.add-row{margin:8px 13px;background:var(--bg);border:1.5px dashed var(--border);border-radius:8px;padding:9px;color:var(--text2);font-size:12px;font-family:'Outfit',sans-serif;cursor:pointer;width:calc(100% - 26px);text-align:center;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;border-style:dashed;}
+.add-row:hover{border-color:var(--accent);color:var(--accent);}
+
+.rv-sec{padding:11px 14px;border-bottom:1px solid var(--border);}
+.rv-sec:last-child{border-bottom:none;}
+.rv-sec-ttl{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.rv-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px;}
+.rv-row:last-child{margin-bottom:0;}
+.rv-k{font-size:12px;color:var(--text2);flex-shrink:0;}
+.rv-v{font-size:12px;color:var(--text);font-weight:600;text-align:right;}
+
+.w-table{width:100%;border-collapse:collapse;}
+.w-table th{background:var(--bg2);padding:8px 13px;font-size:9px;font-weight:700;color:var(--text2);text-align:left;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.w-table td{padding:10px 13px;font-size:12px;border-bottom:1px solid var(--border);}
+.w-table tr:last-child td{border-bottom:none;}
+.w-table tbody tr:hover td{background:var(--surface2);}
+.mono{font-family:'DM Mono',monospace;}
+.val{color:var(--text);}
+
+.w-proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.w-proj-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px;cursor:pointer;transition:all .15s;}
+.w-proj-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow-sm);}
+.w-proj-icon{width:36px;height:36px;background:var(--logo-bg);border-radius:9px;display:grid;place-items:center;color:#fff;margin-bottom:10px;}
+.w-proj-name{font-size:13px;font-weight:700;line-height:1.3;margin-bottom:2px;}
+.w-proj-addr{font-size:11px;color:var(--text2);}
+.w-proj-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px;}
+.w-ps{background:var(--bg2);border-radius:7px;padding:7px 9px;}
+.w-ps-val{font-size:14px;font-weight:700;font-family:'DM Mono',monospace;}
+.w-ps-key{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+
+.summary-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:sticky;top:0;}
+.summary-header{padding:10px 13px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;}
+.summary-tot{padding:13px;background:var(--accent-bg);border-bottom:1px solid var(--accent-border);}
+.summary-tot-lbl{font-size:10px;color:var(--text2);}
+.summary-tot-amt{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;color:var(--accent);}
+.summary-row{display:flex;justify-content:space-between;padding:7px 13px;border-bottom:1px solid var(--border);font-size:12px;}
+.summary-row:last-child{border-bottom:none;}
+.sk{color:var(--text2);}
+.sv{font-weight:600;font-family:'DM Mono',monospace;}
+.summary-gen-btn{margin:11px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;cursor:pointer;width:calc(100% - 22px);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.summary-gen-btn:hover{background:var(--accent-h);}
+
+.w-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.w-form-grid .span2{grid-column:1/-1;}
+.w-detail-grid{display:grid;grid-template-columns:1fr 290px;gap:14px;}
+.dw-laptop .w-detail-grid{grid-template-columns:1fr 240px;}
+
+.w-photo-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.w-photo-slot{aspect-ratio:4/3;border-radius:9px;background:var(--bg2);border:1.5px dashed var(--border2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:5px;transition:all .15s;color:var(--text3);}
+.w-photo-slot:hover{border-color:var(--accent);color:var(--accent);}
+.w-photo-slot.filled{border-style:solid;border-color:var(--border);background:var(--surface2);color:var(--green);}
+.w-photo-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+
+.success-center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;gap:20px;text-align:center;}
+.success-icon-wrap{width:80px;height:80px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:50%;display:grid;place-items:center;color:var(--green);}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* ─── AI POLISH BUTTON ───────────────────────────── */
+.ai-field-wrap{display:flex;flex-direction:column;gap:5px;}
+.ai-field-wrap label{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.ai-btn-row{display:flex;justify-content:flex-end;margin-top:4px;}
+.ai-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:6px;border:1px solid var(--accent-border);background:var(--accent-bg);color:var(--accent2);font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;}
+.ai-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.ai-btn:disabled{opacity:.5;cursor:default;pointer-events:none;}
+.ai-btn.loading{background:var(--surface2);color:var(--text2);border-color:var(--border);}
+.ai-actions{display:none;align-items:center;gap:8px;margin-top:4px;justify-content:flex-end;}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--green);background:var(--green-bg);border:1px solid var(--green-border);border-radius:20px;padding:3px 9px;}
+.ai-undo-btn{font-size:10px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .15s;}
+.ai-undo-btn:hover{color:var(--text);background:var(--surface3);}
+.ai-ta-loading{opacity:.4;transition:opacity .3s;}
+
+@keyframes ai-pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.ai-loading-dots{animation:ai-pulse 1.2s infinite;}
+</style>
+</head>
+<body>
+
+<!-- ── WELCOME OVERLAY (rendered by JS) ────────── -->
+<div class="welcome-overlay" id="welcome-overlay"></div>
+
+<!-- ── TOP BAR (rendered by JS so icons work) ── -->
+<div id="topbar-root"></div>
+<div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+
+<!-- ── STAGE ──────────────────────────────────── -->
+<div class="stage">
+
+  <div class="device-wrap dw-phone" id="frame-phone">
+    <div class="phone-frame">
+      <div class="phone-notch-bar">
+        <div class="phone-notch"></div>
+        <div class="phone-status" id="phone-status-bar">
+          <span class="ps-time">9:41</span>
+          <div class="ps-icons"></div>
+        </div>
+      </div>
+      <div class="app-vp">
+        <div class="layout-mobile" id="mobile-layout"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="device-wrap dw-laptop" id="frame-laptop" style="display:none;">
+    <div class="laptop-frame">
+      <div class="browser-bar">
+        <div class="browser-dots"><div class="browser-dot r"></div><div class="browser-dot y"></div><div class="browser-dot g"></div></div>
+        <div class="browser-url">legacy-ems.powerappsportals.com / reports</div>
+        <span class="icon" style="margin-left:auto;color:var(--text3)" id="laptop-lock-icon"></span>
+      </div>
+      <div class="app-vp"><div class="layout-wide" id="laptop-wide"></div></div>
+    </div>
+    <div class="laptop-stand"></div>
+    <div class="laptop-base"></div>
+  </div>
+
+  <div class="device-wrap dw-desktop" id="frame-desktop" style="display:none;">
+    <div class="desktop-frame">
+      <div class="browser-bar">
+        <div class="browser-dots"><div class="browser-dot r"></div><div class="browser-dot y"></div><div class="browser-dot g"></div></div>
+        <div class="browser-url">legacy-ems.powerappsportals.com / reports</div>
+        <span class="icon" style="margin-left:auto;color:var(--text3)" id="desktop-lock-icon"></span>
+      </div>
+      <div class="app-vp"><div class="layout-wide" id="desktop-wide"></div></div>
+    </div>
+    <div class="desktop-stand"></div>
+    <div class="desktop-base"></div>
+  </div>
+
+</div>
+
+<script>
+/* ── INLINE SVG ICONS (no external deps) ── */
+const PATHS = {
+  'trash':'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
+  'smartphone':'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z',
+  'laptop':'M4 6h16v10H4zm8 10v4m-4 0h8',
+  'monitor':'M2 3h20v14H2zM8 21h8m-4-4v4',
+  'sun':'M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 5a7 7 0 100 14A7 7 0 0012 5z',
+  'moon':'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z',
+  'lock':'M19 11H5a2 2 0 00-2 2v7a2 2 0 002 2h14a2 2 0 002-2v-7a2 2 0 00-2-2zm-7 4v4M12 11V7a4 4 0 00-8 0v4',
+  'wifi':'M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01',
+  'battery':'M17 7H7a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2zm2 3h1.5',
+  'building-2':'M4 22V6a2 2 0 012-2h12a2 2 0 012 2v16M2 22h20M10 9h1m3 0h1M10 13h1m3 0h1M10 17h1m3 0h1',
+  'flask-conical':'M10 2v7.31l-6.26 9.54A2 2 0 005.41 22h13.18a2 2 0 001.67-3.15L14 9.31V2M8.5 2h7M14 16l-4 2',
+  'cross':'M11 2a2 2 0 00-2 2v5H4a2 2 0 000 4h5v5a2 2 0 004 0v-5h5a2 2 0 000-4h-5V4a2 2 0 00-2-2z',
+  'check':'M20 6L9 17l-5-5',
+  'chevron-right':'M9 18l6-6-6-6',
+  'chevron-left':'M15 18l-6-6 6-6',
+  'arrow-right':'M5 12h14m-7-7 7 7-7 7',
+  'arrow-left':'M19 12H5m7 7-7-7 7-7',
+  'bell':'M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9m-4.27 13a2 2 0 01-3.46 0',
+  'folder':'M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z',
+  'bar-chart-2':'M18 20V10M12 20V4M6 20v-6',
+  'plus':'M12 5v14M5 12h14',
+  'settings':'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z',
+  'download':'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3',
+  'clipboard':'M9 2H5a2 2 0 00-2 2v16a2 2 0 002 2h14a2 2 0 002-2V4a2 2 0 00-2-2h-4M9 2a1 1 0 001 1h4a1 1 0 001-1M9 2a1 1 0 000 2h6a1 1 0 000-2',
+  'layers':'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+  'x':'M18 6L6 18M6 6l12 12',
+  'file-spreadsheet':'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M8 13h2m4 0h2M8 17h2m4 0h2M8 9h2',
+  'clock':'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zm0-10V7m0 5 3 3',
+  'camera':'M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2zM12 17a4 4 0 100-8 4 4 0 000 8z',
+  'image':'M21 19V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2zM8.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 9-5-5-5 5M8 18l3-3',
+  'check-circle':'M22 11.08V12a10 10 0 11-5.93-9.14M22 4L12 14.01l-3-3',
+  'home':'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z M9 22V12h6v10',
+  'search':'M11 19a8 8 0 100-16 8 8 0 000 16zm10 2-4.35-4.35',
+  'user':'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
+  'pencil':'M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z',
+  'history':'M3 12a9 9 0 105.385-8.191M3 3v5h5m4-2v5l3 2',
+  'eye':'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zm11-3a3 3 0 100 6 3 3 0 000-6z',
+  'sparkles':'M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3zm7 10l.9 2.1 2.1.9-2.1.9L19 19l-.9-2.1-2.1-.9 2.1-.9L19 13zM5 5l.6 1.4 1.4.6-1.4.6L5 9l-.6-1.4L3 7l1.4-.6L5 5z',
+  'loader':'M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83',
+};
+
+function lc(cls, rate, ot, overridden, ovLabel, cnt, reg, otH, names){
+  const rateDisplay = overridden
+    ? `<span class="lc-rate lc-rate-ov">${rate} · OT ${ot} <span class="ml-ov-badge">✏ ${ovLabel}</span></span>`
+    : `<span class="lc-rate">${rate} · OT ${ot}</span><button class="ml-edit-btn">${ico('pencil',9)}</button>`;
+  return `<div class="lc-card${overridden?' lc-ov':''}">
+    <div class="lc-top">
+      <div class="lc-left">
+        <div class="lc-cls">${cls}</div>
+        <div class="lc-rate-row">${rateDisplay}</div>
+      </div>
+      <div class="lc-inputs">
+        <div class="lc-inp-col"><div class="lc-inp-lbl">Cnt</div><input class="lc-inp" value="${cnt}"/></div>
+        <div class="lc-inp-col"><div class="lc-inp-lbl">Reg</div><input class="lc-inp" value="${reg}"/></div>
+        <div class="lc-inp-col"><div class="lc-inp-lbl">OT</div><input class="lc-inp" value="${otH}"/></div>
+      </div>
+      <button class="lc-del-btn" title="Remove">${ico('trash',13)}</button>
+    </div>
+    <div class="lc-name-wrap"><input class="lc-names" type="text" placeholder="Employee names…" value="${names}"/></div>
+  </div>`;
+}
+
+function ico(name, size=14){
+  const d = PATHS[name];
+  if(!d) return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>`;
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+}
+
+/* ── PHOTO PLACEHOLDER SVG ── */
+function photoSVG(label,w,h){
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:3px">
+    <rect width="${w}" height="${h}" fill="#c8cfd8"/>
+    <rect x="${w/2-18}" y="${h/2-14}" width="36" height="28" rx="3" fill="#9aa5b1"/>
+    <circle cx="${w/2}" cy="${h/2-2}" r="8" fill="#6b7a8d"/>
+    <circle cx="${w/2}" cy="${h/2-2}" r="4" fill="#9aa5b1"/>
+    <text x="${w/2}" y="${h/2+22}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#6b7a8d" font-weight="600">${label}</text>
+  </svg>`;
+}
+
+/* ── STATE ─── */
+let device='phone', screen=0;
+const TOTAL=10;
+const LABELS=['Screen 1 — Home · Projects','Screen 2 — Project Detail','Screen 3 — Job Info','Screen 4 — Labor Entry','Screen 5 — Materials & Equipment','Screen 6 — Notes & Observations','Screen 7 — Photos','Screen 8 — Review & Generate','Screen 9 — Report Ready','Screen 10 — Excel Report Preview'];
+
+/* toggleTheme defined below with renderTopbar */
+
+/* ── DEVICE ─── */
+function setDevice(d){
+  device=d;
+  ['phone','laptop','desktop'].forEach(x=>{
+    document.getElementById('frame-'+x).style.display=x===d?'block':'none';
+  });
+  renderTopbar();
+  render();
+}
+
+/* ── RENDER ─── */
+function render(){
+  if(device==='phone'){
+    document.getElementById('mobile-layout').innerHTML=mScreens[screen]();
+  } else {
+    const h=wideHTML(screen);
+    document.getElementById('laptop-wide').innerHTML=h;
+    document.getElementById('desktop-wide').innerHTML=h;
+  }
+}
+
+/* ── MOBILE SCREENS ─── */
+const mScreens=[
+  // 0 HOME
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-logo">L</div><div style="flex:1"><div class="m-title">Legacy EMS</div><div class="m-sub">Emergency Response</div></div><span class="icon" style="color:var(--text2)">${ico('bell',16)}</span></div>
+    <div class="search-wrap"><input class="search-inp" placeholder="Search projects…"/></div>
+    <div class="m-scroll">
+      <div class="sec-label">Active Projects</div>
+      <div class="proj-card hint-pulse" onclick="go(1)" style="border-color:var(--accent)"><div class="proj-icon">${ico('building-2',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Bethune Annex Water Intrusion</div><div class="proj-addr">2225 4th St NW Washington DC 20059</div><div class="proj-meta"><span class="tag tag-b">3 Days</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--accent)">${ico('chevron-right',16)}</span></div>
+      <div class="proj-card"><div class="proj-icon">${ico('flask-conical',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Chemistry Bldg Putback</div><div class="proj-addr">525 College St NW Washington DC</div><div class="proj-meta"><span class="tag tag-b">1 Day</span><span class="tag tag-slate">Sprinkler</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div class="proj-card"><div class="proj-icon">${ico('cross',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">1F-4F Water Intrusion — WHC</div><div class="proj-addr">110 Irving St Washington DC 20010</div><div class="proj-meta"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div class="sec-label">Quick Stats</div>
+      <div class="stat-grid"><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Active Jobs</div></div><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">This Month</div></div><div class="stat-card"><div class="stat-val">12</div><div class="stat-key">Reports</div></div><div class="stat-card"><div class="stat-val">53</div><div class="stat-key">Workers</div></div></div>
+    </div>
+    <div class="m-tabbar">
+      <div class="m-tab active" onclick="goTo(0)" style="cursor:pointer"><span class="icon">${ico('folder',18)}</span><div class="m-tab-lbl">Projects</div></div>
+      <div class="m-tab" onclick="goTo(8)" style="cursor:pointer"><span class="icon">${ico('bar-chart-2',18)}</span><div class="m-tab-lbl">Reports</div></div>
+      <div class="m-tab" onclick="goTo(2)" style="cursor:pointer"><span class="icon">${ico('plus',18)}</span><div class="m-tab-lbl">New</div></div>
+      <div class="m-tab"><span class="icon">${ico('settings',18)}</span><div class="m-tab-lbl">Settings</div></div>
+    </div>
+  </div>`,
+
+  // 1 PROJECT DETAIL
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div style="flex:1;min-width:0"><div class="m-title">Bethune Annex Water Intrusion</div><div class="m-sub">2225 4th St NW · Job #TBD</div></div><span class="tag tag-slate">Cat 2</span></div>
+    <div class="m-scroll">
+      <div class="info-pill">${ico('clipboard',12)} Sprinkler Pipe Failure · Category 2</div>
+      <div class="sec-label">Daily Reports</div>
+      <div class="card">
+        <div class="day-row" onclick="go(1)"><div class="day-dot done"></div><div style="flex:1"><div class="day-name">Day 1 — Feb 02, 2026</div><div class="day-cost">$11,300.00 · 11 workers</div></div><div class="day-dl">${ico('download',11)} XLSX</div></div>
+        <div class="day-row" onclick="go(1)"><div class="day-dot done"></div><div style="flex:1"><div class="day-name">Day 2 — Feb 03, 2026</div><div class="day-cost">$16,275.00 · 18 workers</div></div><div class="day-dl">${ico('download',11)} XLSX</div></div>
+        <div class="day-row" onclick="go(1)"><div class="day-dot pend"></div><div style="flex:1"><div class="day-name">Day 3 — Feb 04, 2026</div><div class="day-cost">$15,562.50 · 17 workers</div></div><div class="day-dl">${ico('download',11)} XLSX</div></div>
+      </div>
+      <button class="gen-btn" onclick="goTo(7)">${ico('file-spreadsheet',14)} Generate Full Project Report</button>
+      <button class="gen-btn sec" onclick="go(1)">${ico('plus',14)} Add New Day Report</button>
+      <div class="sec-label">Project Totals</div>
+      <div class="stat-grid"><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">Total</div></div><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Days</div></div><div class="stat-card"><div class="stat-val">46</div><div class="stat-key">Workers</div></div><div class="stat-card"><div class="stat-val">$2,997</div><div class="stat-key">Materials</div></div></div>
+    </div>
+    <div class="m-tabbar"><div class="m-tab active" onclick="goTo(0)" style="cursor:pointer"><span class="icon">${ico('folder',18)}</span><div class="m-tab-lbl">Projects</div></div><div class="m-tab" onclick="goTo(8)" style="cursor:pointer"><span class="icon">${ico('bar-chart-2',18)}</span><div class="m-tab-lbl">Reports</div></div><div class="m-tab" onclick="goTo(2)" style="cursor:pointer"><span class="icon">${ico('plus',18)}</span><div class="m-tab-lbl">New</div></div><div class="m-tab"><span class="icon">${ico('settings',18)}</span><div class="m-tab-lbl">Settings</div></div></div>
+  </div>`,
+
+  // 2 JOB INFO
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Job Info</div><div class="m-sub">Day 3 · Step 1 of 6</div></div></div>
+    <div class="m-steps"><div class="m-step active"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div></div>
+    <div class="m-scroll">
+      <div class="card" style="padding:13px;display:flex;flex-direction:column;gap:10px">
+        <div class="field"><label>Project Name</label><input type="text" value="Bethune Annex Water Intrusion"/></div>
+        <div class="field"><label>Address</label><input type="text" value="2225 4th St NW Washington DC 20059"/></div>
+        <div class="field"><label>Date</label><input type="date" value="2026-02-04"/></div>
+        <div class="field"><label>Report Type</label><select><option>Emergency Response</option><option>Standard Restoration</option></select></div>
+        <div class="field"><label>Job Number</label><input type="text" placeholder="e.g. JOB-2026-004"/></div>
+        <div class="field"><label>Prepared By</label><input type="text" value="Jackelin Ardon"/></div>
+        <div class="field"><label>Client Type</label><select><option>Default</option><option selected>University</option><option>Hospital</option><option>Commercial</option><option>Government</option><option>Residential</option></select></div>
+        <div class="field"><label>Category of Loss</label><select><option>Category 1</option><option selected>Category 2</option><option>Category 3</option></select></div>
+        <div class="field"><label>Cause of Loss</label><input type="text" value="Sprinkler Pipe Failure"/></div>
+        ${aiField('scope','Scope of Work','came back to bethune ground floor to finish drywall, painting and final walkthrough after the sprinkler leak','90px')}
+      </div>
+    </div>
+    <div class="m-navbtns"><button class="m-navbtn prev" onclick="go(-1)">← Back</button><button class="m-navbtn next" onclick="go(1)">Labor →</button></div>
+  </div>`,
+
+  // 3 LABOR
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Labor Entry</div><div class="m-sub">Day 3 · Step 2 of 6</div></div></div>
+    <div class="m-steps"><div class="m-step done"></div><div class="m-step active"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div></div>
+    <div class="m-scroll">
+
+      ${lc('Project Manager',   '$85/hr','$127.50', false, '', '1','8','4','Jackelin Ardon')}
+      ${lc('Site Supervisor',   '$75/hr','$112.50', false, '', '1','8','7','Nury Argueta')}
+      ${lc('Lead',              '$70/hr','$105.00', false, '', '1','0','6','Rameses Majano')}
+      ${lc('Water Mitigation Tech','$65/hr','$97.50', false, '', '2','8','0','Benjamin Argueta, Jose Ramos')}
+      ${lc('Containment Tech',  '$55/hr','$82.50',  true, 'overridden', '3','8','2','Jose Ramos, Luis Salvador')}
+      ${lc('Skilled Technician','$60/hr','$90.00',  false, '', '4','8','7','Daniel Gonzales, Lazaro Umana…')}
+      ${lc('General Laborer',   '$45/hr','$67.50',  false, '', '9','0','6','Patricia Reales, Luis Salvador…')}
+
+      <div class="lc-total">
+        <span>Labor Total</span>
+        <span style="font-family:'DM Mono',monospace;font-weight:800;color:var(--accent)">$12,292.50</span>
+      </div>
+
+    </div>
+    <div class="m-navbtns"><button class="m-navbtn prev" onclick="go(-1)">← Job Info</button><button class="m-navbtn next" onclick="go(1)">Materials →</button></div>
+  </div>`,
+
+  // 4 MATERIALS
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Materials & Equipment</div><div class="m-sub">Day 3 · Step 3 of 6</div></div></div>
+    <div class="m-steps"><div class="m-step done"></div><div class="m-step done"></div><div class="m-step active"></div><div class="m-step"></div><div class="m-step"></div><div class="m-step"></div></div>
+    <div class="m-scroll">
+      <div class="sec-label">Materials</div>
+      <div class="card">
+        <div class="mat-row"><div class="mat-name">SW Paint</div><div class="mat-cost">$420.00</div><button class="rm-btn">${ico('x',11)}</button></div>
+        <div class="mat-row"><div class="mat-name">Painters Plastic</div><div class="mat-cost">$85.00</div><button class="rm-btn">${ico('x',11)}</button></div>
+        <div class="mat-row"><div class="mat-name">Containment Supplies</div><div class="mat-cost">$120.00</div><button class="rm-btn">${ico('x',11)}</button></div>
+        <div class="mat-row"><div class="mat-name">Covebase</div><div class="mat-cost">$95.00</div><button class="rm-btn">${ico('x',11)}</button></div>
+        <div class="labor-total"><div class="l-tot-lbl">Material Total</div><div class="l-tot-amt">$775.00</div></div>
+      </div>
+      <button class="add-row">${ico('plus',12)} Add Material</button>
+      <div class="sec-label">Equipment</div>
+      <div class="card">
+        <div style="display:grid;grid-template-columns:1fr 36px 65px 22px;gap:4px;padding:7px 13px;background:var(--bg2);font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px"><div>Type</div><div style="text-align:center">Qty</div><div>Cost</div><div></div></div>
+        <div style="display:grid;grid-template-columns:1fr 36px 65px 22px;gap:4px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center"><div style="font-size:12px">Air Scrubber Lg</div><div style="font-size:12px;text-align:center;color:var(--text2)">3</div><div class="mat-cost">$300.00</div><button class="rm-btn" style="width:19px;height:19px">${ico('x',10)}</button></div>
+        <div style="display:grid;grid-template-columns:1fr 36px 65px 22px;gap:4px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center"><div style="font-size:12px">Dehumidifier</div><div style="font-size:12px;text-align:center;color:var(--text2)">2</div><div class="mat-cost">$230.00</div><button class="rm-btn" style="width:19px;height:19px">${ico('x',10)}</button></div>
+        <div style="display:grid;grid-template-columns:1fr 36px 65px 22px;gap:4px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center"><div style="font-size:12px">Hepa Vacuum</div><div style="font-size:12px;text-align:center;color:var(--text2)">5</div><div class="mat-cost">$250.00</div><button class="rm-btn" style="width:19px;height:19px">${ico('x',10)}</button></div>
+        <div style="display:grid;grid-template-columns:1fr 36px 65px 22px;gap:4px;padding:9px 13px;align-items:center"><div style="font-size:12px">Box Truck</div><div style="font-size:12px;text-align:center;color:var(--text2)">2</div><div class="mat-cost">$200.00</div><button class="rm-btn" style="width:19px;height:19px">${ico('x',10)}</button></div>
+        <div class="labor-total"><div class="l-tot-lbl">Equipment Total</div><div class="l-tot-amt">$1,700.00</div></div>
+      </div>
+      <button class="add-row">${ico('plus',12)} Add Equipment</button>
+    </div>
+    <div class="m-navbtns"><button class="m-navbtn prev" onclick="go(-1)">← Labor</button><button class="m-navbtn next" onclick="go(1)">Notes →</button></div>
+  </div>`,
+
+  // 5 NOTES
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Notes & Observations</div><div class="m-sub">Day 3 · Step 4 of 6</div></div><div class="info-pill" style="font-size:9px;padding:3px 8px">${ico('sparkles',10)} AI</div></div>
+    <div class="m-steps"><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step active"></div><div class="m-step"></div><div class="m-step"></div></div>
+    <div class="m-scroll">
+
+      <div class="sec-label" style="margin-bottom:4px">Report Sections <span style="font-size:9px;font-weight:400;color:var(--text3)">— tap to toggle</span></div>
+      <div class="sec-toggle-grid">
+        <div class="sec-divider-label">On by default</div>
+        <div class="sec-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">General Notes</span></div><div class="toggle-pill on"></div></div>
+        <div class="sec-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Site Safety Observations</span></div><div class="toggle-pill on"></div></div>
+        <div class="sec-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Quality Control Observations</span></div><div class="toggle-pill on"></div></div>
+        <div class="sec-divider-label">Off by default</div>
+        <div class="sec-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Additional Findings</span></div><div class="toggle-pill on"></div></div>
+        <div class="sec-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Restoration Recommendations</span></div><div class="toggle-pill"></div></div>
+        <div class="sec-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Equipment Verification</span></div><div class="toggle-pill"></div></div>
+        <div class="sec-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Closing Statement</span></div><div class="toggle-pill"></div></div>
+        <div class="sec-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><span class="sec-toggle-label">Billing Notes</span></div><div class="toggle-pill"></div></div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;padding:2px 0">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:9px;color:var(--text3);white-space:nowrap">4 sections enabled</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+
+      <div style="font-size:10px;color:var(--text2);display:flex;align-items:center;gap:5px">${ico('sparkles',12)} Tap <strong style="color:var(--accent)">Polish with AI</strong> to rewrite your rough notes professionally</div>
+
+      <div class="card" style="padding:13px;display:flex;flex-direction:column;gap:12px">
+        ${aiField('general','General Notes','drywall closeout done today, worked late to finish up everything and make sure rooms are safe')}
+        ${aiField('safety','Site Safety Observations','all workers had ppe on all day, barriers sealed with tacky matts, neg air pressure ok')}
+        ${aiField('qc','Quality Control Observations','checked framing and drywall in all units, stud spacing and anchors looked good, did taping too')}
+        ${aiField('findings','Additional Findings','found some moisture behind wall section C3, marked for follow up inspection next visit')}
+      </div>
+
+    </div>
+    <div class="m-navbtns"><button class="m-navbtn prev" onclick="go(-1)">← Materials</button><button class="m-navbtn next" onclick="go(1)">Photos →</button></div>
+  </div>`,
+
+  // 6 PHOTOS
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Photos</div><div class="m-sub">Day 3 · Step 5 of 6</div></div></div>
+    <div class="m-steps"><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step active"></div><div class="m-step"></div></div>
+    <div class="m-scroll">
+      <div class="card">
+        <div class="photo-sec-lbl">${ico('camera',12)} Top Photos — Report Header (up to 3)</div>
+        <div class="photo-grid">
+          <div class="photo-slot filled">${ico('image',20)}<span class="photo-lbl">${ico('check',9)} Added</span></div>
+          <div class="photo-slot filled">${ico('image',20)}<span class="photo-lbl">${ico('check',9)} Added</span></div>
+          <div class="photo-slot">${ico('camera',20)}<span class="photo-lbl">Add Photo</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="photo-sec-lbl">${ico('camera',12)} Bottom Photos — Report Footer (up to 3)</div>
+        <div class="photo-grid">
+          <div class="photo-slot filled">${ico('image',20)}<span class="photo-lbl">${ico('check',9)} Added</span></div>
+          <div class="photo-slot filled">${ico('image',20)}<span class="photo-lbl">${ico('check',9)} Added</span></div>
+          <div class="photo-slot filled">${ico('image',20)}<span class="photo-lbl">${ico('check',9)} Added</span></div>
+        </div>
+      </div>
+      <div class="info-pill">${ico('smartphone',12)} Tap any slot to take or upload a photo</div>
+    </div>
+    <div class="m-navbtns"><button class="m-navbtn prev" onclick="go(-1)">← Notes</button><button class="m-navbtn next" onclick="go(1)">Review →</button></div>
+  </div>`,
+
+  // 7 REVIEW
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Review & Generate</div><div class="m-sub">Day 3 · Step 6 of 6</div></div></div>
+    <div class="m-steps"><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step done"></div><div class="m-step active"></div></div>
+    <div class="m-scroll">
+      <div class="tot-banner"><div><div class="tot-lbl">Day 3 Total Cost</div><div class="tot-sub">Labor + Materials + Equipment</div></div><div class="tot-amt">$14,767</div></div>
+      <div class="card">
+        <div class="rv-sec"><div class="rv-sec-ttl">Job Info</div><div class="rv-row"><span class="rv-k">Project</span><span class="rv-v">Bethune Annex</span></div><div class="rv-row"><span class="rv-k">Date</span><span class="rv-v">Feb 04, 2026</span></div><div class="rv-row"><span class="rv-k">Prepared By</span><span class="rv-v">Jackelin Ardon</span></div></div>
+        <div class="rv-sec"><div class="rv-sec-ttl">Labor</div><div class="rv-row"><span class="rv-k">Workers</span><span class="rv-v">17</span></div><div class="rv-row"><span class="rv-k">Reg / OT Hrs</span><span class="rv-v">24 / 30</span></div><div class="rv-row"><span class="rv-k">Labor Cost</span><span class="rv-v">$12,292.50</span></div></div>
+        <div class="rv-sec"><div class="rv-sec-ttl">Other Costs</div><div class="rv-row"><span class="rv-k">Materials</span><span class="rv-v">$775.00</span></div><div class="rv-row"><span class="rv-k">Equipment</span><span class="rv-v">$1,700.00</span></div></div>
+        <div class="rv-sec"><div class="rv-sec-ttl">Photos</div><div class="rv-row"><span class="rv-k">Top / Bottom</span><span class="rv-v">2 of 3 / 3 of 3</span></div></div>
+      </div>
+      <button class="gen-btn" onclick="go(1)">${ico('file-spreadsheet',14)} Generate Day 3 Excel Report</button>
+      <button class="gen-btn sec" style="margin-top:6px" onclick="go(1)">${ico('layers',14)} Generate Full Project (3 Days)</button>
+    </div>
+  </div>`,
+
+  // 8 SUCCESS
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div><div class="m-title">Report Ready</div><div class="m-sub">Day 3 · Feb 04, 2026</div></div></div>
+    <div class="m-scroll" style="align-items:center;justify-content:center;gap:18px;padding-top:40px;text-align:center">
+      <div class="success-icon-wrap">${ico('check-circle',36)}</div>
+      <div><div style="font-size:17px;font-weight:700;color:var(--green)">Report Generated!</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Your Excel file is ready to download</div></div>
+      <div class="dl-card" style="width:100%;text-align:left"><span class="icon" style="color:var(--green)">${ico('file-spreadsheet',28)}</span><div><div class="dl-title">Bethune_Annex_Day3_02042026.xlsx</div><div class="dl-sub">Saved to SharePoint · Legacy Reports</div><a class="dl-link">${ico('download',12)} Download File</a></div></div>
+      <button class="gen-btn" style="width:100%" onclick="go(1)">${ico('eye',13)} Preview Report</button>
+      <button class="gen-btn sec" style="width:100%" onclick="goTo(0)">${ico('home',13)} Back to Projects</button>
+    </div>
+    <div class="m-tabbar"><div class="m-tab" onclick="goTo(0)" style="cursor:pointer"><span class="icon">${ico('folder',18)}</span><div class="m-tab-lbl">Projects</div></div><div class="m-tab active" onclick="goTo(8)" style="cursor:pointer"><span class="icon">${ico('bar-chart-2',18)}</span><div class="m-tab-lbl">Reports</div></div><div class="m-tab" onclick="goTo(2)" style="cursor:pointer"><span class="icon">${ico('plus',18)}</span><div class="m-tab-lbl">New</div></div><div class="m-tab"><span class="icon">${ico('settings',18)}</span><div class="m-tab-lbl">Settings</div></div></div>
+  </div>`,
+
+  // 9 EXPORT PREVIEW (mobile)
+  ()=>`<div class="m-screen active">
+    <div class="m-appbar"><div class="m-back" onclick="go(-1)">${ico('chevron-left',16)}</div><div style="flex:1;min-width:0"><div class="m-title">Report Preview</div><div class="m-sub">Bethune_Annex_Day3_02042026.xlsx</div></div><span class="icon" style="color:var(--accent)">${ico('download',16)}</span></div>
+    <div class="m-scroll" style="padding:10px;gap:8px;background:#e0e0e0">
+
+      <!-- header -->
+      <div style="background:#1a2744;border-radius:6px;padding:10px 12px">
+        <div style="color:#fff;font-size:12px;font-weight:800">LEGACY RESTORATION SPECIALISTS LLC</div>
+        <div style="color:#a0b4d0;font-size:9px;margin-top:2px">Emergency Response · Daily Work Report</div>
+        <div style="color:#60a5fa;font-size:12px;font-weight:700;margin-top:4px;font-family:'DM Mono',monospace">02 / 04 / 2026</div>
+      </div>
+
+      <!-- job info -->
+      <div style="background:white;border-radius:6px;overflow:hidden;border:1px solid #c8d0d8">
+        <div style="background:#2e4a8a;color:#fff;font-size:9px;font-weight:700;padding:5px 9px;letter-spacing:1px;text-transform:uppercase">JOB INFORMATION</div>
+        ${[['Project','Bethune Annex Water Intrusion'],['Address','2225 4th St NW, Washington DC'],['Category','Cat 2 — Sprinkler Pipe Failure'],['Prepared By','Jackelin Ardon']].map((r,i)=>`
+        <div style="display:flex;border-bottom:1px solid #e8ecf0;${i%2?'background:#f9fbff':''}">
+          <div style="padding:5px 8px;font-size:9px;font-weight:700;color:#1a2744;background:#dce6f1;width:80px;flex-shrink:0;border-right:1px solid #c8d0d8">${r[0]}</div>
+          <div style="padding:5px 8px;font-size:9px;flex:1;word-break:break-word">${r[1]}</div>
+        </div>`).join('')}
+      </div>
+
+      <!-- top photos -->
+      <div style="background:white;border-radius:6px;overflow:hidden;border:1px solid #c8d0d8">
+        <div style="background:#2e4a8a;color:#fff;font-size:9px;font-weight:700;padding:5px 9px;letter-spacing:1px;text-transform:uppercase">PHOTOS — TOP</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:7px">
+          ${photoSVG('Photo 1',100,65)}${photoSVG('Photo 2',100,65)}<div style="background:#f2f4f7;border-radius:3px;display:flex;align-items:center;justify-content:center;height:65px;border:1.5px dashed #c8d0d8"><span style="font-size:8px;color:#9aa5b1">None</span></div>
+        </div>
+      </div>
+
+      <!-- labor — scrollable on mobile -->
+      <div style="background:white;border-radius:6px;overflow:hidden;border:1px solid #c8d0d8">
+        <div style="background:#2e4a8a;color:#fff;font-size:9px;font-weight:700;padding:5px 9px;letter-spacing:1px;text-transform:uppercase">LABOR</div>
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+          <div style="min-width:300px">
+            <div style="display:grid;grid-template-columns:100px 36px 36px 36px 64px;background:#dce6f1;border-bottom:1px solid #c8d0d8">
+              ${['Classification','Cnt','Reg','OT','Cost'].map(h=>`<div style="padding:4px 5px;font-size:8px;font-weight:700;color:#1a2744">${h}</div>`).join('')}
+            </div>
+            ${[['PM','1','8','4','$1,190'],['Supervisors','1','8','7','$1,388'],['Leads','1','0','6','$630'],['Water Mit.','0','0','0','$0'],['Skilled','4','8','7','$4,440'],['Laborers','9','0','6','$3,645']].map((r,i)=>`
+            <div style="display:grid;grid-template-columns:100px 36px 36px 36px 64px;border-bottom:1px solid #edf0f4;${i%2?'background:#f9fbff':''}">
+              <div style="padding:4px 5px;font-size:9px;font-weight:500">${r[0]}</div>
+              ${r.slice(1,4).map(v=>`<div style="padding:4px 3px;font-size:9px;text-align:center;font-family:'DM Mono',monospace">${v}</div>`).join('')}
+              <div style="padding:4px 5px;font-size:9px;text-align:right;font-family:'DM Mono',monospace">${r[4]}</div>
+            </div>`).join('')}
+            <div style="display:grid;grid-template-columns:1fr 64px;background:#fff2cc;border-top:1px solid #c8d0d8">
+              <div style="padding:5px 7px;font-size:10px;font-weight:700;color:#1a2744">Labor Total</div>
+              <div style="padding:5px 7px;font-size:10px;font-weight:700;text-align:right;font-family:'DM Mono',monospace;color:#1a2744">$12,293</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- materials + equipment compact -->
+      <div style="background:white;border-radius:6px;overflow:hidden;border:1px solid #c8d0d8">
+        <div style="background:#2e4a8a;color:#fff;font-size:9px;font-weight:700;padding:5px 9px;letter-spacing:1px;text-transform:uppercase">MATERIALS & EQUIPMENT</div>
+        ${[['SW Paint','$420'],['Painters Plastic','$85'],['Containment','$120'],['Covebase','$95'],['Air Scrubbers (×15)','$1,020'],['Dehumidifier (×2)','$230'],['Hepa Vacuum (×5)','$250'],['Box Truck (×2)','$200']].map((r,i)=>`
+        <div style="display:flex;justify-content:space-between;padding:4px 9px;border-bottom:1px solid #edf0f4;${i%2?'background:#f9fbff':''}">
+          <span style="font-size:10px">${r[0]}</span><span style="font-size:10px;font-family:'DM Mono',monospace">${r[1]}</span>
+        </div>`).join('')}
+        <div style="display:flex;justify-content:space-between;padding:5px 9px;background:#fff2cc;border-top:1px solid #c8d0d8">
+          <span style="font-size:10px;font-weight:700;color:#1a2744">Subtotal</span><span style="font-size:10px;font-weight:700;font-family:'DM Mono',monospace;color:#1a2744">$2,475</span>
+        </div>
+      </div>
+
+      <!-- bottom photos -->
+      <div style="background:white;border-radius:6px;overflow:hidden;border:1px solid #c8d0d8">
+        <div style="background:#2e4a8a;color:#fff;font-size:9px;font-weight:700;padding:5px 9px;letter-spacing:1px;text-transform:uppercase">PHOTOS — BOTTOM</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:7px">
+          ${photoSVG('Photo 4',100,65)}${photoSVG('Photo 5',100,65)}${photoSVG('Photo 6',100,65)}
+        </div>
+      </div>
+
+      <!-- total -->
+      <div style="background:#1a2744;border-radius:6px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+        <div style="color:#a0b4d0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Day 3 Total</div>
+        <div style="color:#60a5fa;font-size:18px;font-weight:800;font-family:'DM Mono',monospace">$14,767.50</div>
+      </div>
+
+    </div>
+  </div>`
+];
+
+/* ── WIDE SCREENS ─── */
+function sidebar(s){
+  const items=[
+    {icon:'home',label:'Home',target:0,screens:[0]},
+    {icon:'folder',label:'Projects',badge:3,target:0,screens:[0,1]},
+    {icon:'pencil',label:'New Report',target:2,screens:[2,3,4,5,6,7]},
+    {icon:'file-spreadsheet',label:'Export Preview',target:9,screens:[9]},
+    {icon:'bar-chart-2',label:'Reports',target:8,screens:[8]},
+  ];
+  return `<div class="w-sidebar">
+    <div class="w-sb-header"><div class="w-logo">${ico('building-2',14)}</div><div><div class="w-brand-name">Legacy EMS</div><div style="font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px">Emergency Response</div></div></div>
+    <div class="w-nav-sec"><div class="w-nav-lbl">Navigation</div>
+      ${items.map(it=>{const a=it.screens.includes(s);return`<div class="w-nav-item ${a?'active':''}" onclick="goTo(${it.target})" style="cursor:pointer"><span class="icon" style="color:inherit">${ico(it.icon,14)}</span>${it.label}${it.badge?`<span class="w-nav-badge">${it.badge}</span>`:''}</div>`;}).join('')}
+    </div>
+    <div class="w-nav-sec" style="margin-top:auto">
+      <div class="w-nav-item"><span class="icon">${ico('user',14)}</span> Jackelin Ardon</div>
+      <div class="w-nav-item" onclick="goTo(0)" style="cursor:pointer"><span class="icon">${ico('settings',14)}</span> Settings</div>
+    </div>
+  </div>`;
+}
+
+function stepsBar(cur){
+  const S=['Job Info','Labor','Materials','Notes','Photos','Review'];
+  return `<div class="w-steps">${S.map((s,i)=>`<div class="ws-item ${i<cur?'done':i===cur?'active':''}"><div class="ws-num">${i<cur?ico('check',9):i+1}</div>${s}</div>${i<S.length-1?'<div class="ws-sep"></div>':''}`).join('')}</div>`;
+}
+
+function wideHTML(s){
+  const sb=sidebar(s);
+  const screens=[wHome,wProject,wJobInfo,wLabor,wMaterials,wNotes,wPhotos,wReview,wSuccess,wExportPreview];
+  return sb+`<div class="w-main">${screens[s]()}</div>`;
+}
+
+function wHome(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Projects</div><div class="w-page-sub">All active and completed projects</div></div><div class="w-tb-actions"><button class="btn btn-ghost">${ico('search',13)} Search</button><button class="btn btn-primary" onclick="goTo(1)">${ico('plus',13)} New Report</button></div></div>
+  <div class="w-content">
+    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Active Projects</div></div><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">This Month</div></div><div class="stat-card"><div class="stat-val">12</div><div class="stat-key">Reports</div></div><div class="stat-card"><div class="stat-val">53</div><div class="stat-key">Workers</div></div></div>
+    <div class="w-proj-grid">
+      <div class="w-proj-card" onclick="go(1)"><div class="w-proj-icon">${ico('building-2',17)}</div><div class="w-proj-name">Bethune Annex Water Intrusion</div><div class="w-proj-addr">2225 4th St NW Washington DC 20059</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$43K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">3</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">3 Days</span><span class="tag tag-slate">Category 2</span></div></div>
+      <div class="w-proj-card"><div class="w-proj-icon">${ico('flask-conical',17)}</div><div class="w-proj-name">Chemistry Bldg Putback</div><div class="w-proj-addr">525 College St NW Washington DC</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$11K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">1</div><div class="w-ps-key">Day</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">1 Day</span><span class="tag tag-slate">Sprinkler</span></div></div>
+      <div class="w-proj-card"><div class="w-proj-icon">${ico('cross',17)}</div><div class="w-proj-name">1F-4F Water Intrusion — WHC</div><div class="w-proj-addr">110 Irving St Washington DC 20010</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val" style="color:var(--green)">Done</div><div class="w-ps-key">Status</div></div><div class="w-ps"><div class="w-ps-val">5</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Category 2</span></div></div>
+    </div>
+  </div>`;}
+
+function wProject(){return`
+  <div class="w-topbar2">
+    <div><div style="font-size:10px;color:var(--text3);margin-bottom:3px;display:flex;align-items:center;gap:4px">${ico('folder',10)} Projects ${ico('chevron-right',10)} Bethune Annex</div><div class="w-page-title">Bethune Annex Water Intrusion</div><div class="w-page-sub">2225 4th St NW · Category 2 · Sprinkler Pipe Failure</div></div>
+    <div class="w-tb-actions"><button class="btn btn-ghost" onclick="goTo(0)">${ico('arrow-left',13)} Back</button><button class="btn btn-ghost">${ico('layers',13)} Full Report</button><button class="btn btn-primary" onclick="goTo(2)">${ico('plus',13)} Add Day Report</button></div>
+  </div>
+  <div class="w-content">
+    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px"><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">Total Cost</div></div><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Days</div></div><div class="stat-card"><div class="stat-val">46</div><div class="stat-key">Workers</div></div><div class="stat-card"><div class="stat-val">$2,997</div><div class="stat-key">Materials</div></div></div>
+    <div class="card"><div class="card-header">Daily Reports</div>
+      <table class="w-table"><thead><tr><th>Day</th><th>Date</th><th>Prepared By</th><th>Workers</th><th>Reg Hrs</th><th>OT Hrs</th><th>Total Cost</th><th>Report</th></tr></thead>
+      <tbody>
+        <tr onclick="goTo(2)" style="cursor:pointer"><td><span class="tag tag-g">${ico('check',9)} Day 1</span></td><td>Feb 02, 2026</td><td>Jackelin Ardon</td><td>11</td><td>40</td><td>6</td><td class="mono">$11,300.00</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:10px">${ico('download',11)} XLSX</button></td></tr>
+        <tr onclick="goTo(2)" style="cursor:pointer"><td><span class="tag tag-g">${ico('check',9)} Day 2</span></td><td>Feb 03, 2026</td><td>Jackelin Ardon</td><td>18</td><td>48</td><td>12</td><td class="mono">$16,275.00</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:10px">${ico('download',11)} XLSX</button></td></tr>
+        <tr onclick="goTo(2)" style="cursor:pointer"><td><span class="tag tag-b">${ico('clock',9)} Day 3</span></td><td>Feb 04, 2026</td><td>Jackelin Ardon</td><td>17</td><td>24</td><td>30</td><td class="mono">$15,562.50</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:10px">${ico('download',11)} XLSX</button></td></tr>
+      </tbody></table>
+    </div>
+  </div>`;}
+
+function wJobInfo(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">New Day Report</div><div class="w-page-sub">Step 1 of 6 — Job Info</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('x',13)} Cancel</button></div></div>
+  ${stepsBar(0)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div><div class="card" style="padding:16px"><div class="w-form-grid">
+      <div class="field span2"><label>Project Name</label><input type="text" value="Bethune Annex Water Intrusion"/></div>
+      <div class="field span2"><label>Address</label><input type="text" value="2225 4th St NW Washington DC 20059"/></div>
+      <div class="field"><label>Date</label><input type="date" value="2026-02-04"/></div>
+      <div class="field"><label>Report Type</label><select><option>Emergency Response</option></select></div>
+      <div class="field"><label>Job Number</label><input type="text" placeholder="JOB-2026-004"/></div>
+      <div class="field"><label>Prepared By</label><input type="text" value="Jackelin Ardon"/></div>
+      <div class="field"><label>Category of Loss</label><select><option>Category 2</option></select></div>
+      <div class="field"><label>Client Type</label><select><option>Default</option><option selected>University</option><option>Hospital</option><option>Commercial</option><option>Government</option><option>Residential</option></select></div>
+      <div class="field"><label>Cause of Loss</label><input type="text" value="Sprinkler Pipe Failure"/></div>
+      <div class="span2">${aiField('scope','Scope of Work','came back to bethune ground floor to finish drywall, painting and final walkthrough after the sprinkler leak','100px')}</div>
+    </div></div></div>
+    <div class="summary-card"><div class="summary-header">Progress</div><div class="summary-tot"><div class="summary-tot-lbl">Estimated Total</div><div class="summary-tot-amt">—</div></div><div class="summary-row"><span class="sk">Labor</span><span class="sv" style="color:var(--text3)">Not entered</span></div><div class="summary-row"><span class="sk">Materials</span><span class="sv" style="color:var(--text3)">Pending</span></div><div class="summary-row"><span class="sk">Equipment</span><span class="sv" style="color:var(--text3)">Pending</span></div><div class="summary-row"><span class="sk">Photos</span><span class="sv" style="color:var(--text3)">0 added</span></div><button class="summary-gen-btn" onclick="go(1)">${ico('arrow-right',13)} Next: Labor</button></div>
+  </div></div>`;}
+
+function wLabor(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Labor Entry</div><div class="w-page-sub">Step 2 of 6</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button></div></div>
+  ${stepsBar(1)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div><div class="card"><table class="w-table">
+      <thead><tr><th>Classification</th><th>Rate</th><th>OT Rate</th><th>Count</th><th>Reg Hrs</th><th>OT Hrs</th><th>Subtotal</th><th>Employee Names</th></tr></thead>
+      <tbody>
+        <tr><td style="font-weight:600">Project Manager</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$85.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$127.50</td><td><input class="l-inp" value="1" style="width:46px"/></td><td><input class="l-inp" value="8" style="width:46px"/></td><td><input class="l-inp" value="4" style="width:46px"/></td><td class="mono">$1,190.00</td><td><input class="l-inp" value="Jackelin Ardon" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr><td style="font-weight:600">Site Supervisor</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$75.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$112.50</td><td><input class="l-inp" value="1" style="width:46px"/></td><td><input class="l-inp" value="8" style="width:46px"/></td><td><input class="l-inp" value="7" style="width:46px"/></td><td class="mono">$1,387.50</td><td><input class="l-inp" value="Nury Argueta" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr><td style="font-weight:600">Lead</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$70.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$105.00</td><td><input class="l-inp" value="1" style="width:46px"/></td><td><input class="l-inp" value="0" style="width:46px"/></td><td><input class="l-inp" value="6" style="width:46px"/></td><td class="mono">$630.00</td><td><input class="l-inp" value="Rameses Majano" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr><td style="font-weight:600">Water Mitigation Tech</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$65.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$97.50</td><td><input class="l-inp" value="2" style="width:46px"/></td><td><input class="l-inp" value="8" style="width:46px"/></td><td><input class="l-inp" value="0" style="width:46px"/></td><td class="mono">$1,040.00</td><td><input class="l-inp" value="Benjamin Argueta, Jose Ramos" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr style="background:rgba(245,158,11,.05)"><td style="font-weight:600">Containment Tech</td><td><input class="m-labor-rate-input" value="55.00" style="width:64px;font-size:11px"/></td><td class="mono" style="font-size:11px;color:var(--text2)">$82.50 <span class="override-set-badge">✏ overridden</span></td><td><input class="l-inp" value="0" style="width:46px"/></td><td><input class="l-inp" value="0" style="width:46px"/></td><td><input class="l-inp" value="0" style="width:46px"/></td><td class="mono" style="color:var(--text3)">$0.00</td><td><input class="l-inp" placeholder="—" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr><td style="font-weight:600">Skilled Technician</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$60.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$90.00</td><td><input class="l-inp" value="4" style="width:46px"/></td><td><input class="l-inp" value="8" style="width:46px"/></td><td><input class="l-inp" value="7" style="width:46px"/></td><td class="mono">$4,440.00</td><td><input class="l-inp" value="Daniel Gonzales, Lazaro Umana…" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr><td style="font-weight:600">General Laborer</td><td><span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--text2);cursor:pointer;padding:2px 5px;border-radius:4px;border:1px solid transparent" onmouseover="this.style.borderColor='var(--border)'" onmouseout="this.style.borderColor='transparent'">$45.00</span></td><td class="mono" style="font-size:11px;color:var(--text2)">$67.50</td><td><input class="l-inp" value="9" style="width:46px"/></td><td><input class="l-inp" value="0" style="width:46px"/></td><td><input class="l-inp" value="6" style="width:46px"/></td><td class="mono">$3,645.00</td><td><input class="l-inp" value="Patricia Reales, Luis Salvador…" style="width:100%;text-align:left;font-family:'Outfit',sans-serif;font-size:12px"/></td></tr>
+        <tr style="background:var(--accent-bg)"><td colspan="6" style="font-weight:700">Labor Total</td><td class="mono" style="font-weight:800;font-size:14px">$11,692.50</td><td></td></tr>
+      </tbody></table></div></div>
+    <div class="summary-card"><div class="summary-header">Running Total</div><div class="summary-tot"><div class="summary-tot-lbl">So Far</div><div class="summary-tot-amt">$12,292.50</div></div><div class="summary-row"><span class="sk">Labor</span><span class="sv" style="color:var(--green)">$12,292.50</span></div><div class="summary-row"><span class="sk">Workers</span><span class="sv">17</span></div><div class="summary-row"><span class="sk">Materials</span><span class="sv" style="color:var(--text3)">Pending</span></div><button class="summary-gen-btn" onclick="go(1)">${ico('arrow-right',13)} Next: Materials</button></div>
+  </div></div>`;}
+
+function wMaterials(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Materials & Equipment</div><div class="w-page-sub">Step 3 of 6</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button></div></div>
+  ${stepsBar(2)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="card-header">Materials <button class="btn btn-ghost" style="padding:3px 10px;font-size:10px;border-radius:6px">${ico('plus',10)} Add</button></div>
+        <table class="w-table"><thead><tr><th>Material Name</th><th>Cost</th><th style="width:40px"></th></tr></thead><tbody>
+          <tr><td>SW Paint</td><td class="mono">$420.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Painters Plastic</td><td class="mono">$85.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Containment Supplies</td><td class="mono">$120.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Covebase</td><td class="mono">$95.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Adhesive</td><td class="mono">$55.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr style="background:var(--accent-bg)"><td style="font-weight:700">Material Total</td><td class="mono" style="font-weight:700">$775.00</td><td></td></tr>
+        </tbody></table></div>
+      <div class="card"><div class="card-header">Equipment <button class="btn btn-ghost" style="padding:3px 10px;font-size:10px;border-radius:6px">${ico('plus',10)} Add</button></div>
+        <table class="w-table"><thead><tr><th>Type</th><th>Qty</th><th>Cost</th><th style="width:40px"></th></tr></thead><tbody>
+          <tr><td>Air Scrubber Large</td><td>3</td><td class="mono">$300.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Air Scrubber Small</td><td>12</td><td class="mono">$720.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Dehumidifier</td><td>2</td><td class="mono">$230.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Hepa Vacuum</td><td>5</td><td class="mono">$250.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr><td>Box Truck</td><td>2</td><td class="mono">$200.00</td><td><button class="rm-btn">${ico('x',11)}</button></td></tr>
+          <tr style="background:var(--accent-bg)"><td colspan="2" style="font-weight:700">Equipment Total</td><td class="mono" style="font-weight:700">$1,700.00</td><td></td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="summary-card"><div class="summary-header">Running Total</div><div class="summary-tot"><div class="summary-tot-lbl">So Far</div><div class="summary-tot-amt">$14,767.50</div></div><div class="summary-row"><span class="sk">Labor</span><span class="sv" style="color:var(--green)">$12,292.50</span></div><div class="summary-row"><span class="sk">Materials</span><span class="sv" style="color:var(--green)">$775.00</span></div><div class="summary-row"><span class="sk">Equipment</span><span class="sv" style="color:var(--green)">$1,700.00</span></div><button class="summary-gen-btn" onclick="go(1)">${ico('arrow-right',13)} Next: Notes</button></div>
+  </div></div>`;}
+
+function wNotes(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Notes & Observations</div><div class="w-page-sub">Step 4 of 6 — Toggle sections on/off, then use "Polish with AI" to rewrite rough notes professionally</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button></div></div>
+  ${stepsBar(3)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div>
+      <div class="card" style="padding:14px;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.6px">Active Sections — click to toggle</div>
+        <div class="w-toggle-grid">
+          <div class="w-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div style="font-size:12px;font-weight:600">General Notes</div></div><div class="toggle-pill on"></div></div>
+          <div class="w-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div style="font-size:12px;font-weight:600">Site Safety Observations</div></div><div class="toggle-pill on"></div></div>
+          <div class="w-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div style="font-size:12px;font-weight:600">Quality Control Observations</div></div><div class="toggle-pill on"></div></div>
+          <div class="w-toggle-row on"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div style="font-size:12px;font-weight:600">Additional Findings</div></div><div class="toggle-pill on"></div></div>
+          <div class="w-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div><div style="font-size:12px;font-weight:600;color:var(--text2)">Restoration Recommendations</div><div style="font-size:10px;color:var(--text3)">Off by default</div></div></div><div class="toggle-pill"></div></div>
+          <div class="w-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div><div style="font-size:12px;font-weight:600;color:var(--text2)">Equipment Verification</div><div style="font-size:10px;color:var(--text3)">Off by default</div></div></div><div class="toggle-pill"></div></div>
+          <div class="w-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div><div style="font-size:12px;font-weight:600;color:var(--text2)">Closing Statement</div><div style="font-size:10px;color:var(--text3)">Off by default</div></div></div><div class="toggle-pill"></div></div>
+          <div class="w-toggle-row"><div class="sec-toggle-left"><div class="sec-toggle-dot"></div><div><div style="font-size:12px;font-weight:600;color:var(--text2)">Billing Notes</div><div style="font-size:10px;color:var(--text3)">Off by default</div></div></div><div class="toggle-pill"></div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <span style="font-size:9px;color:var(--text3);white-space:nowrap">4 sections enabled below</span>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+        </div>
+      </div>
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;align-items:center;gap:7px;padding:8px 11px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:8px;font-size:11px;color:var(--accent2)">${ico('sparkles',13)} <span>Type rough notes below, then tap <strong>Polish with AI</strong> — text will be rewritten into professional report language automatically.</span></div>
+        ${aiField('general','General Notes','drywall closeout done today, worked late to finish up everything and make sure rooms are safe','90px')}
+        ${aiField('safety','Site Safety Observations','all workers had ppe on all day, barriers sealed with tacky matts, neg air pressure ok','85px')}
+        ${aiField('qc','Quality Control Observations','checked framing and drywall in all units, stud spacing and anchors looked good, did taping too','85px')}
+        ${aiField('findings','Additional Findings','found some moisture behind wall section C3, marked for follow up inspection next visit','85px')}
+      </div></div>
+    <div class="summary-card"><div class="summary-header">Running Total</div><div class="summary-tot"><div class="summary-tot-lbl">Day 3 Total</div><div class="summary-tot-amt">$14,767.50</div></div><div class="summary-row"><span class="sk">Labor</span><span class="sv" style="color:var(--green)">$12,292.50</span></div><div class="summary-row"><span class="sk">Materials</span><span class="sv" style="color:var(--green)">$775.00</span></div><div class="summary-row"><span class="sk">Equipment</span><span class="sv" style="color:var(--green)">$1,700.00</span></div><div class="summary-row"><span class="sk">Sections</span><span class="sv">4 of 8 active</span></div><div class="summary-row"><span class="sk">Notes</span><span class="sv" style="color:var(--green)">${ico('check',11)} Complete</span></div><button class="summary-gen-btn" onclick="go(1)">${ico('arrow-right',13)} Next: Photos</button></div>
+  </div></div>`;}
+
+function wPhotos(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Photos</div><div class="w-page-sub">Step 5 of 6 — 3 top + 3 bottom per report</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button></div></div>
+  ${stepsBar(4)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="card-header">${ico('camera',12)} Top Photos — Report Header (up to 3)</div><div style="padding:13px"><div class="w-photo-row"><div class="w-photo-slot filled">${ico('image',24)}<span class="w-photo-lbl">${ico('check',9)} Added</span></div><div class="w-photo-slot filled">${ico('image',24)}<span class="w-photo-lbl">${ico('check',9)} Added</span></div><div class="w-photo-slot">${ico('camera',24)}<span class="w-photo-lbl">Add Photo</span></div></div></div></div>
+      <div class="card"><div class="card-header">${ico('camera',12)} Bottom Photos — Report Footer (up to 3)</div><div style="padding:13px"><div class="w-photo-row"><div class="w-photo-slot filled">${ico('image',24)}<span class="w-photo-lbl">${ico('check',9)} Added</span></div><div class="w-photo-slot filled">${ico('image',24)}<span class="w-photo-lbl">${ico('check',9)} Added</span></div><div class="w-photo-slot filled">${ico('image',24)}<span class="w-photo-lbl">${ico('check',9)} Added</span></div></div></div></div>
+    </div>
+    <div class="summary-card"><div class="summary-header">Running Total</div><div class="summary-tot"><div class="summary-tot-lbl">Day 3 Total</div><div class="summary-tot-amt">$14,767.50</div></div><div class="summary-row"><span class="sk">Labor</span><span class="sv" style="color:var(--green)">$12,292.50</span></div><div class="summary-row"><span class="sk">Materials</span><span class="sv" style="color:var(--green)">$775.00</span></div><div class="summary-row"><span class="sk">Equipment</span><span class="sv" style="color:var(--green)">$1,700.00</span></div><div class="summary-row"><span class="sk">Top Photos</span><span class="sv">2 / 3</span></div><div class="summary-row"><span class="sk">Bottom Photos</span><span class="sv" style="color:var(--green)">3 / 3 ${ico('check',11)}</span></div><button class="summary-gen-btn" onclick="go(1)">${ico('arrow-right',13)} Next: Review</button></div>
+  </div></div>`;}
+
+function wReview(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Review & Generate</div><div class="w-page-sub">Step 6 of 6 — Confirm and generate your report</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button></div></div>
+  ${stepsBar(5)}
+  <div class="w-content"><div class="w-detail-grid">
+    <div><div class="card"><div class="card-header">Report Summary — Day 3 · Feb 04, 2026</div>
+      <table class="w-table"><tbody>
+        <tr><td style="color:var(--text2);width:180px">Project</td><td style="font-weight:600">Bethune Annex Water Intrusion</td></tr>
+        <tr><td style="color:var(--text2)">Address</td><td>2225 4th St NW Washington DC 20059</td></tr>
+        <tr><td style="color:var(--text2)">Category</td><td>Category 2 — Sprinkler Pipe Failure</td></tr>
+        <tr><td style="color:var(--text2)">Report Type</td><td>Emergency Response</td></tr>
+        <tr><td style="color:var(--text2)">Prepared By</td><td>Jackelin Ardon</td></tr>
+        <tr><td style="color:var(--text2)">Total Workers</td><td>17</td></tr>
+        <tr><td style="color:var(--text2)">Reg / OT Hrs</td><td>24 / 30</td></tr>
+        <tr><td style="color:var(--text2)">Labor</td><td class="mono">$12,292.50</td></tr>
+        <tr><td style="color:var(--text2)">Materials</td><td class="mono">$775.00</td></tr>
+        <tr><td style="color:var(--text2)">Equipment</td><td class="mono">$1,700.00</td></tr>
+        <tr><td style="color:var(--text2)">Photos</td><td>Top: 2/3 · Bottom: 3/3</td></tr>
+        <tr style="background:var(--accent-bg)"><td style="font-weight:700;font-size:14px">Total Cost</td><td class="mono" style="font-size:18px;font-weight:800">$14,767.50</td></tr>
+      </tbody></table>
+    </div></div>
+    <div class="summary-card"><div class="summary-header">Generate</div><div class="summary-tot" style="flex-direction:column;align-items:flex-start;gap:3px"><div class="summary-tot-lbl">Day 3 Total</div><div class="summary-tot-amt">$14,767.50</div></div><div style="padding:12px;display:flex;flex-direction:column;gap:8px"><button class="summary-gen-btn" style="margin:0" onclick="go(1)">${ico('file-spreadsheet',13)} Generate Day 3 Excel</button><button class="btn btn-ghost" style="width:100%;padding:9px;justify-content:center;gap:6px" onclick="go(1)">${ico('layers',13)} Full Project Report (3 Days)</button></div><div style="padding:0 12px 12px;font-size:10px;color:var(--text3);text-align:center;line-height:1.5">File saved to SharePoint, available for immediate download</div></div>
+  </div></div>`;}
+
+function wSuccess(){return`
+  <div class="w-topbar2"><div><div class="w-page-title">Report Ready</div><div class="w-page-sub">Bethune Annex — Day 3</div></div><div class="w-tb-actions"><button class="btn btn-ghost" onclick="goTo(0)">${ico('home',13)} Back to Projects</button></div></div>
+  <div class="w-content success-center">
+    <div class="success-icon-wrap" style="width:90px;height:90px">${ico('check-circle',42)}</div>
+    <div><div style="font-size:22px;font-weight:700;color:var(--green)">Report Successfully Generated</div><div style="font-size:13px;color:var(--text2);margin-top:5px">Your Excel report has been created and saved to SharePoint</div></div>
+    <div class="dl-card" style="max-width:480px;width:100%"><span class="icon" style="color:var(--green)">${ico('file-spreadsheet',32)}</span><div><div class="dl-title" style="font-size:14px">Bethune_Annex_Day3_02042026.xlsx</div><div class="dl-sub">Saved to: SharePoint › Legacy Reports › Bethune Annex › 2026</div><a class="dl-link" style="margin-top:7px">${ico('download',12)} Download Excel File</a></div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn btn-primary" onclick="go(1)">${ico('file-spreadsheet',13)} Preview Report</button>
+      <button class="btn btn-ghost" onclick="goTo(0)">${ico('home',13)} Back to Projects</button>
+      <button class="btn btn-ghost" onclick="goTo(2)">${ico('plus',13)} New Day Report</button>
+    </div>
+  </div>`;}
+
+/* ── EXPORT PREVIEW ── */
+function wExportPreview(){
+  const xlBorder='1px solid #b0b8c1';
+  const xlHdr='background:#1a2744;color:#ffffff;font-weight:700;';
+  const xlSub='background:#2e4a8a;color:#ffffff;font-weight:600;';
+  const xlYellow='background:#fff2cc;font-weight:700;';
+  const xlGray='background:#f2f2f2;';
+  const xlGreen='background:#e2efda;';
+  const cell=(txt,style='',span='')=>`<td style="padding:4px 7px;border:${xlBorder};font-size:11px;font-family:'DM Mono',monospace;${style}"${span}>${txt}</td>`;
+  const hcell=(txt,style='',span='')=>`<td style="padding:5px 8px;border:${xlBorder};font-size:11px;font-weight:700;${style}"${span}>${txt}</td>`;
+
+  return`
+  <div class="w-topbar2">
+    <div><div style="font-size:10px;color:var(--text3);margin-bottom:2px;display:flex;align-items:center;gap:4px">${ico('file-spreadsheet',10)} Export Preview</div><div class="w-page-title">Bethune_Annex_Day3_02042026.xlsx</div><div class="w-page-sub">Read-only preview — matches exact Excel output format</div></div>
+    <div class="w-tb-actions">
+      <button class="btn btn-ghost" onclick="go(-1)">${ico('arrow-left',13)} Back</button>
+      <button class="btn btn-primary">${ico('download',13)} Download XLSX</button>
+    </div>
+  </div>
+
+  <!-- Sheet tabs -->
+  <div style="background:var(--bg2);border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:flex-end;gap:0;flex-shrink:0;">
+    <div style="padding:7px 18px;font-size:11px;font-weight:700;background:white;color:#1a2744;border:1px solid #b0b8c1;border-bottom:none;border-radius:4px 4px 0 0;margin-bottom:-1px;cursor:pointer">2-4-26</div>
+    <div style="padding:7px 18px;font-size:11px;color:var(--text3);border-bottom:none;cursor:pointer;opacity:.6">2-2-26</div>
+    <div style="padding:7px 18px;font-size:11px;color:var(--text3);border-bottom:none;cursor:pointer;opacity:.6">2-3-26</div>
+  </div>
+
+  <!-- Excel sheet -->
+  <div style="flex:1;overflow:auto;padding:0;background:#e0e0e0;">
+  <div style="min-width:700px;background:white;margin:12px;box-shadow:0 2px 12px rgba(0,0,0,.2);">
+  <table style="width:100%;border-collapse:collapse;font-family:'Outfit',sans-serif;">
+
+    <!-- ── HEADER ── -->
+    <tr>
+      <td colspan="8" style="padding:0;border:${xlBorder}">
+        <div style="background:#1a2744;padding:10px 14px;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-.3px">LEGACY RESTORATION SPECIALISTS LLC</div>
+            <div style="color:#a0b4d0;font-size:10px;margin-top:2px">Emergency Response · Daily Work Report</div>
+          </div>
+          <div style="background:#2e4a8a;border-radius:6px;padding:6px 12px;text-align:right">
+            <div style="color:#fff;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Report Date</div>
+            <div style="color:#60a5fa;font-size:14px;font-weight:800;font-family:'DM Mono',monospace">02 / 04 / 2026</div>
+          </div>
+        </div>
+      </td>
+    </tr>
+
+    <!-- ── JOB INFO ── -->
+    <tr>
+      ${hcell('Project Name','background:#dce6f1;','')} ${cell('Bethune Annex Water Intrusion','font-weight:600;','colspan="3"')}
+      ${hcell('Prepared By','background:#dce6f1;','')} ${cell('Jackelin Ardon','','colspan="2"')}
+    </tr>
+    <tr>
+      ${hcell('Address','background:#dce6f1;','')} ${cell('2225 4th St NW, Washington DC 20059','','colspan="3"')}
+      ${hcell('Job #','background:#dce6f1;','')} ${cell('TBD','','colspan="2"')}
+    </tr>
+    <tr>
+      ${hcell('Category of Loss','background:#dce6f1;','')} ${cell('Category 2','')} 
+      ${hcell('Cause of Loss','background:#dce6f1;','')} ${cell('Sprinkler Pipe Failure','')}
+      ${hcell('Report Type','background:#dce6f1;','')} ${cell('Emergency Response','','colspan="2"')}
+    </tr>
+
+    <!-- ── TOP PHOTOS ── -->
+    <tr>
+      <td colspan="8" style="padding:6px 8px;border:${xlBorder};background:#f7f9fc">
+        <div style="font-size:9px;font-weight:700;color:#1a2744;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">JOB SITE PHOTOS — TOP</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          ${photoSVG('Photo 1 of 3',220,120)}
+          ${photoSVG('Photo 2 of 3',220,120)}
+          <div style="border:1.5px dashed #b0b8c1;border-radius:3px;display:flex;align-items:center;justify-content:center;height:120px;background:#f2f4f7"><span style="font-size:10px;color:#9aa5b1;font-weight:600">No Photo</span></div>
+        </div>
+      </td>
+    </tr>
+
+    <!-- ── SCOPE ── -->
+    <tr>
+      ${hcell('Scope of Work','background:#dce6f1;vertical-align:top;','')}
+      <td colspan="7" style="padding:8px;border:${xlBorder};font-size:11px;line-height:1.6;color:#222">Legacy Restoration Specialist LLC returned to the Bethune Annex Ground Floor to complete closeout and restoration activities following the sprinkler-related Category 2 water intrusion event. Activities included drywall installation, framing closeout, painting, and final inspection walkthroughs.</td>
+    </tr>
+
+    <!-- ── LABOR HEADER ── -->
+    <tr>
+      <td colspan="8" style="padding:5px 8px;border:${xlBorder};${xlSub}font-size:10px;letter-spacing:.8px;text-transform:uppercase">LABOR — Day 3</td>
+    </tr>
+    <tr>
+      ${hcell('Classification','background:#dce6f1;font-size:10px;')}
+      ${hcell('Head Count','background:#dce6f1;font-size:10px;text-align:center')}
+      ${hcell('Reg Hrs','background:#dce6f1;font-size:10px;text-align:center')}
+      ${hcell('OT Hrs','background:#dce6f1;font-size:10px;text-align:center')}
+      ${hcell('Hourly Rate','background:#dce6f1;font-size:10px;text-align:right')}
+      ${hcell('Cost','background:#dce6f1;font-size:10px;text-align:right')}
+      ${hcell('Employee Names','background:#dce6f1;font-size:10px;','colspan="2"')}
+    </tr>
+    ${[
+      ['Project Manager','1','8','4','$85.00','$1,190.00','Jackelin Ardon'],
+      ['Site Supervisor','1','8','7','$75.00','$1,387.50','Nury Argueta'],
+      ['Lead','1','0','6','$70.00','$630.00','Rameses Majano'],
+      ['Water Mitigation Tech','2','8','0','$65.00','$1,040.00','Benjamin Argueta, Jose Ramos'],
+      ['Containment Tech','0','0','0','$60.00','$0.00','—'],
+      ['Skilled Technician','4','8','7','$60.00','$4,440.00','Daniel Gonzales, Lazaro Umana, Victor Lazo, Nelson Pineda'],
+      ['General Laborer','9','0','6','$45.00','$3,645.00','Patricia Reales, Luis Salvador, Jose Ramos, Carlos Mejia…'],
+    ].map((r,i)=>`<tr style="${i%2===1?'background:#f9fbff;':''}">
+      ${cell(r[0],'font-weight:500')}
+      ${cell(r[1],'text-align:center')}
+      ${cell(r[2],'text-align:center')}
+      ${cell(r[3],'text-align:center')}
+      ${cell(r[4],'text-align:right')}
+      ${cell(r[5],'text-align:right;font-weight:600')}
+      ${cell(r[6],'font-size:10px;','colspan="2"')}
+    </tr>`).join('')}
+    <tr>
+      ${hcell('','background:#fff2cc;','colspan="5"')}
+      ${hcell('Labor Total','background:#fff2cc;text-align:right')}
+      ${hcell('$12,332.50','background:#fff2cc;text-align:right;font-size:13px;color:#1a2744','colspan="2"')}
+    </tr>
+
+    <!-- ── MATERIALS ── -->
+    <tr><td colspan="8" style="padding:5px 8px;border:${xlBorder};${xlSub}font-size:10px;letter-spacing:.8px;text-transform:uppercase">MATERIALS</td></tr>
+    <tr>${hcell('Material','background:#dce6f1;','colspan="6"')}${hcell('Cost','background:#dce6f1;text-align:right','colspan="2"')}</tr>
+    ${[['SW Paint','$420.00'],['Painters Plastic','$85.00'],['Containment Supplies','$120.00'],['Covebase','$95.00'],['Adhesive','$55.00']]
+      .map((r,i)=>`<tr style="${i%2===1?'background:#f9fbff;':''}"><td colspan="6" style="padding:4px 8px;border:${xlBorder};font-size:11px">${r[0]}</td><td colspan="2" style="padding:4px 8px;border:${xlBorder};font-size:11px;text-align:right;font-family:'DM Mono',monospace">${r[1]}</td></tr>`).join('')}
+    <tr>${hcell('','background:#fff2cc;','colspan="6"')}${hcell('$775.00','background:#fff2cc;text-align:right;color:#1a2744','colspan="2"')}</tr>
+
+    <!-- ── EQUIPMENT ── -->
+    <tr><td colspan="8" style="padding:5px 8px;border:${xlBorder};${xlSub}font-size:10px;letter-spacing:.8px;text-transform:uppercase">EQUIPMENT</td></tr>
+    <tr>${hcell('Type','background:#dce6f1;','colspan="4"')}${hcell('Qty','background:#dce6f1;text-align:center','colspan="2"')}${hcell('Cost','background:#dce6f1;text-align:right','colspan="2"')}</tr>
+    ${[['Air Scrubber Large','3','$300.00'],['Air Scrubber Small','12','$720.00'],['Dehumidifier','2','$230.00'],['Hepa Vacuum','5','$250.00'],['Box Truck','2','$200.00']]
+      .map((r,i)=>`<tr style="${i%2===1?'background:#f9fbff;':''}"><td colspan="4" style="padding:4px 8px;border:${xlBorder};font-size:11px">${r[0]}</td><td colspan="2" style="padding:4px 8px;border:${xlBorder};font-size:11px;text-align:center">${r[1]}</td><td colspan="2" style="padding:4px 8px;border:${xlBorder};font-size:11px;text-align:right;font-family:'DM Mono',monospace">${r[2]}</td></tr>`).join('')}
+    <tr>${hcell('','background:#fff2cc;','colspan="6"')}${hcell('$1,700.00','background:#fff2cc;text-align:right;color:#1a2744','colspan="2"')}</tr>
+
+    <!-- ── NOTES ── -->
+    <tr><td colspan="8" style="padding:5px 8px;border:${xlBorder};${xlSub}font-size:10px;letter-spacing:.8px;text-transform:uppercase">OBSERVATIONS & NOTES — Active Sections Only</td></tr>
+    <tr>${hcell('General Notes','background:#dce6f1;vertical-align:top')}<td colspan="7" style="padding:7px 9px;border:${xlBorder};font-size:11px;line-height:1.6">Legacy Restoration Specialist LLC completed closeout procedures for all demolished drywall sections on Day 3. Work hours were extended beyond standard schedule to ensure all coordinated restoration activities were finalized, leaving every impacted area in a safe and fully usable condition prior to crew departure.</td></tr>
+    <tr>${hcell('Site Safety Observations','background:#dce6f1;vertical-align:top')}<td colspan="7" style="padding:7px 9px;border:${xlBorder};font-size:11px;line-height:1.6">All personnel wore appropriate PPE throughout the duration of the work day. All critical containment barriers were verified sealed and intact using Tacky Matts. Negative air pressure was continuously maintained across all work zones.</td></tr>
+    <tr>${hcell('Quality Control Observations','background:#dce6f1;vertical-align:top')}<td colspan="7" style="padding:7px 9px;border:${xlBorder};font-size:11px;line-height:1.6">Framing and drywall installation was monitored across multiple units. Stud spacing, anchor depth, and layout were verified to follow plan specifications. Taping and finish work completed per scope requirements.</td></tr>
+
+    <!-- ── BOTTOM PHOTOS ── -->
+    <tr>
+      <td colspan="8" style="padding:6px 8px;border:${xlBorder};background:#f7f9fc">
+        <div style="font-size:9px;font-weight:700;color:#1a2744;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">JOB SITE PHOTOS — BOTTOM</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          ${photoSVG('Photo 4 of 6',220,120)}
+          ${photoSVG('Photo 5 of 6',220,120)}
+          ${photoSVG('Photo 6 of 6',220,120)}
+        </div>
+      </td>
+    </tr>
+
+    <!-- ── TOTAL ── -->
+    <tr>
+      <td colspan="6" style="padding:10px 12px;border:${xlBorder};background:#1a2744;color:#a0b4d0;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase">DAY 3 TOTAL COST</td>
+      <td colspan="2" style="padding:10px 14px;border:${xlBorder};background:#1a2744;color:#60a5fa;font-size:18px;font-weight:800;text-align:right;font-family:'DM Mono',monospace">$14,767.50</td>
+    </tr>
+
+  </table>
+  </div>
+  </div>`;}
+
+/* ── AI POLISH ─── */
+const AI_POLISHED = {
+  general: "Legacy Restoration Specialist LLC completed closeout procedures for all demolished drywall sections on Day 3. Work hours were extended beyond standard schedule to ensure all coordinated restoration activities were finalized, leaving every impacted area in a safe and fully usable condition prior to crew departure.",
+  safety:  "All on-site personnel were properly equipped with and consistently wore required personal protective equipment (PPE) for the duration of the workday. All critical containment barriers remained fully sealed and intact, secured with Tacky Matts at all access points. Negative air pressure was actively maintained throughout all affected areas without interruption.",
+  qc:      "Framing and drywall installation activities were continuously monitored across all impacted units. All work was verified to conform with plan specifications, with particular attention given to stud spacing, anchor depth, and layout alignment. Drywall finishing operations — including joint taping, corner bead installation, and compound application — were reviewed and confirmed to meet quality standards.",
+  scope:   "Legacy Restoration Specialist LLC returned to the Bethune Annex Ground Floor on Day 3 to execute final closeout and restoration activities resulting from the sprinkler pipe failure and associated Category 2 water intrusion event. Scope of work performed included complete drywall installation, structural framing closeout, interior surface painting, and comprehensive final inspection walkthroughs to confirm full compliance with restoration standards prior to client handoff.",
+};
+
+function polishAI(btn){
+  const wrap = btn.closest('.ai-field-wrap');
+  const ta   = wrap.querySelector('textarea');
+  const row  = wrap.querySelector('.ai-btn-row');
+  const acts = wrap.querySelector('.ai-actions');
+  const key  = wrap.dataset.aiKey;
+  wrap.dataset.original = ta.value;
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.innerHTML = `<span class="ai-loading-dots">${ico('loader',11)}</span> Rewriting…`;
+  ta.classList.add('ai-ta-loading');
+  setTimeout(()=>{
+    ta.value = AI_POLISHED[key] || ta.value;
+    ta.classList.remove('ai-ta-loading');
+    row.style.display = 'none';
+    acts.style.display = 'flex';
+  }, 1800);
+}
+
+function undoAI(btn){
+  const wrap = btn.closest('.ai-field-wrap');
+  const ta   = wrap.querySelector('textarea');
+  const row  = wrap.querySelector('.ai-btn-row');
+  const acts = wrap.querySelector('.ai-actions');
+  const ab   = wrap.querySelector('.ai-btn');
+  ta.value = wrap.dataset.original || ta.value;
+  acts.style.display = 'none';
+  row.style.display = 'flex';
+  ab.disabled = false;
+  ab.classList.remove('loading');
+  ab.innerHTML = `${ico('sparkles',11)} Polish with AI`;
+}
+
+function aiField(key, label, text, minH='80px'){
+  return `<div class="ai-field-wrap" data-ai-key="${key}">
+    <label>${label}</label>
+    <textarea style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;width:100%;min-height:${minH};resize:vertical;line-height:1.5;transition:border-color .15s,opacity .3s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">${text}</textarea>
+    <div class="ai-btn-row"><button class="ai-btn" onclick="polishAI(this)">${ico('sparkles',11)} Polish with AI</button></div>
+    <div class="ai-actions"><span class="ai-badge">${ico('check',10)} Polished</span><button class="ai-undo-btn" onclick="undoAI(this)">Undo</button></div>
+  </div>`;
+}
+
+/* ── PROGRESS BAR ─── */
+function updateProgress(){
+  const pct = (screen/(TOTAL-1))*100;
+  const el = document.getElementById('progress-fill');
+  if(el) el.style.width = pct+'%';
+}
+
+/* ── WELCOME ─── */
+function renderWelcome(){
+  document.getElementById('welcome-overlay').innerHTML=`
+  <div class="welcome-card">
+    <div class="welcome-logo-wrap">L</div>
+    <div class="welcome-title">Legacy EMS Preview</div>
+    <div class="welcome-sub">Walk through the app just like your team would use it in the field. Everything is interactive — tap any button, fill in any field.</div>
+    <div class="welcome-tips">
+      <div class="welcome-tip"><div class="welcome-tip-icon">${ico('smartphone',12)}</div><span>Switch between <strong>Phone</strong>, <strong>Laptop</strong>, and <strong>Desktop</strong> views at the top to see how the app looks on each device.</span></div>
+      <div class="welcome-tip"><div class="welcome-tip-icon">${ico('sparkles',12)}</div><span>On the <strong>Notes screen</strong>, try the <strong>Polish with AI</strong> button — type rough notes and watch it rewrite them professionally.</span></div>
+      <div class="welcome-tip"><div class="welcome-tip-icon">${ico('file-spreadsheet',12)}</div><span>The last screen shows an <strong>exact preview</strong> of the Excel report your team will generate from the app.</span></div>
+    </div>
+    <button class="welcome-start-btn" onclick="dismissWelcome()">${ico('arrow-right',15)} Start Exploring</button>
+  </div>`;
+}
+
+function dismissWelcome(){
+  document.getElementById('welcome-overlay').classList.add('hidden');
+}
+
+/* ── TOPBAR ─── */
+function renderTopbar(){
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const screenNames = ['Projects','Project Detail','Job Info','Labor Entry','Materials & Equipment','Notes','Photos','Review','Report Ready','Export Preview'];
+  document.getElementById('topbar-root').innerHTML=`
+  <div class="topbar">
+    <div class="tb-brand">
+      <div class="tb-logo">L</div>
+      <span class="tb-name">Legacy EMS</span>
+      <span class="tb-badge">Preview</span>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="dev-sw">
+      <button class="dev-btn ${device==='phone'?'active':''}" onclick="setDevice('phone')">
+        <span class="icon" style="color:inherit">${ico('smartphone',13)}</span> Phone
+      </button>
+      <button class="dev-btn ${device==='laptop'?'active':''}" onclick="setDevice('laptop')">
+        <span class="icon" style="color:inherit">${ico('laptop',13)}</span> Laptop
+      </button>
+      <button class="dev-btn ${device==='desktop'?'active':''}" onclick="setDevice('desktop')">
+        <span class="icon" style="color:inherit">${ico('monitor',13)}</span> Desktop
+      </button>
+    </div>
+    <span class="tb-screen-pill">${screenNames[screen]||''}</span>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle dark / light mode">
+      <span class="icon">${ico(isDark?'sun':'moon',16)}</span>
+    </button>
+  </div>`;
+  updateProgress();
+}
+
+function toggleTheme(){
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  renderTopbar();
+}
+
+/* ── NAV ─── */
+function go(dir){
+  const n=screen+dir;
+  if(n<0||n>=TOTAL)return;
+  screen=n;
+  render();
+  renderTopbar();
+  window.scrollTo(0,0);
+}
+
+function goTo(n){
+  if(n<0||n>=TOTAL)return;
+  screen=n;
+  render();
+  renderTopbar();
+  window.scrollTo(0,0);
+}
+
+/* ── INIT ─── */
+['phone','laptop','desktop'].forEach(x=>{
+  document.getElementById('frame-'+x).style.display=x===device?'block':'none';
+});
+// Inject static icons that can't use template literals in HTML
+document.querySelector('#phone-status-bar .ps-icons').innerHTML=
+  `<span style="font-size:10px;font-weight:700">●●●●</span>
+   <span class="icon">${ico('wifi',13)}</span>
+   <span class="icon">${ico('battery',14)}</span>`;
+['laptop-lock-icon','desktop-lock-icon'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.innerHTML=ico('lock',12);
+});
+renderWelcome();
+renderTopbar();
+render();
+</script>
+</body>
+</html>
