@@ -372,8 +372,18 @@ svg.ico{display:inline-block;vertical-align:middle;fill:none;stroke:currentColor
 
 .info-pill{display:inline-flex;align-items:center;gap:5px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--accent2);font-weight:500;}
 .search-wrap{padding:10px 13px 4px;}
-.search-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:9px 16px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;}
+.search-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:9px 16px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;outline:none;box-sizing:border-box;}
 .search-inp::placeholder{color:var(--text3);}
+.chip-row{display:flex;gap:6px;padding:7px 13px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.chip-row::-webkit-scrollbar{display:none;}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:20px;font-size:11.5px;font-family:'Outfit',sans-serif;font-weight:600;white-space:nowrap;cursor:pointer;border:1.5px solid var(--border);background:var(--surface2);color:var(--text2);transition:all .15s;user-select:none;}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.chip:not(.active):hover{border-color:var(--accent);color:var(--accent);}
+.proj-card.hidden{display:none!important;}
+.w-proj-card.hidden{display:none!important;}
+.no-results{padding:24px 13px;text-align:center;color:var(--text3);font-size:13px;font-family:'Outfit',sans-serif;}
+.w-chip-row{display:flex;gap:6px;padding:10px 0 4px;overflow-x:auto;scrollbar-width:none;}
+.w-chip-row::-webkit-scrollbar{display:none;}
 .add-row{margin:8px 13px;background:var(--bg);border:1.5px dashed var(--border);border-radius:8px;padding:9px;color:var(--text2);font-size:12px;font-family:'Outfit',sans-serif;cursor:pointer;width:calc(100% - 26px);text-align:center;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;border-style:dashed;}
 .add-row:hover{border-color:var(--accent);color:var(--accent);}
 
@@ -622,12 +632,20 @@ const mScreens=[
   // 0 HOME
   ()=>`<div class="m-screen active">
     <div class="m-appbar"><div class="m-logo">L</div><div style="flex:1"><div class="m-title">Legacy EMS</div><div class="m-sub">Emergency Response</div></div><span class="icon" style="color:var(--text2)">${ico('bell',16)}</span></div>
-    <div class="search-wrap"><input class="search-inp" placeholder="Search projects…"/></div>
+    <div class="search-wrap"><input class="search-inp" id="mSearchInp" placeholder="Search projects…" oninput="filterProjects()" autocomplete="off"/></div>
+    <div class="chip-row" id="mChipRow">
+      <div class="chip active" onclick="setChip(this,'All')" data-filter="All">All</div>
+      <div class="chip" onclick="setChip(this,'Active')" data-filter="Active">${ico('zap',10)} Active</div>
+      <div class="chip" onclick="setChip(this,'Complete')" data-filter="Complete">${ico('check',10)} Complete</div>
+      <div class="chip" onclick="setChip(this,'On Hold')" data-filter="On Hold">${ico('pause',10)} On Hold</div>
+    </div>
     <div class="m-scroll">
-      <div class="sec-label">Active Projects</div>
-      <div class="proj-card hint-pulse" onclick="go(1)" style="border-color:var(--accent)"><div class="proj-icon">${ico('building-2',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Bethune Annex Water Intrusion</div><div class="proj-addr">2225 4th St NW Washington DC 20059</div><div class="proj-meta"><span class="tag tag-b">3 Days</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--accent)">${ico('chevron-right',16)}</span></div>
-      <div class="proj-card"><div class="proj-icon">${ico('flask-conical',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Chemistry Bldg Putback</div><div class="proj-addr">525 College St NW Washington DC</div><div class="proj-meta"><span class="tag tag-b">1 Day</span><span class="tag tag-slate">Sprinkler</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
-      <div class="proj-card"><div class="proj-icon">${ico('cross',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">1F-4F Water Intrusion — WHC</div><div class="proj-addr">110 Irving St Washington DC 20010</div><div class="proj-meta"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div class="sec-label" id="mProjLabel">All Projects</div>
+      <div class="proj-card hint-pulse" id="mpc-0" data-status="Active" data-name="bethune annex water intrusion 2225 4th st nw" onclick="go(1)" style="border-color:var(--accent)"><div class="proj-icon">${ico('building-2',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Bethune Annex Water Intrusion</div><div class="proj-addr">2225 4th St NW Washington DC 20059</div><div class="proj-meta"><span class="tag tag-b">3 Days</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--accent)">${ico('chevron-right',16)}</span></div>
+      <div class="proj-card" id="mpc-1" data-status="Active" data-name="chemistry bldg putback 525 college st nw"><div class="proj-icon">${ico('flask-conical',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Chemistry Bldg Putback</div><div class="proj-addr">525 College St NW Washington DC</div><div class="proj-meta"><span class="tag tag-b">1 Day</span><span class="tag tag-slate">Sprinkler</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div class="proj-card" id="mpc-2" data-status="Complete" data-name="1f-4f water intrusion whc 110 irving st"><div class="proj-icon">${ico('cross',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">1F-4F Water Intrusion — WHC</div><div class="proj-addr">110 Irving St Washington DC 20010</div><div class="proj-meta"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Cat 2</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div class="proj-card" id="mpc-3" data-status="On Hold" data-name="howard university hvac remediation 2400 6th st nw"><div class="proj-icon">${ico('building-2',18)}</div><div style="flex:1;min-width:0"><div class="proj-name">Howard Univ HVAC Remediation</div><div class="proj-addr">2400 6th St NW Washington DC 20059</div><div class="proj-meta"><span class="tag tag-slate" style="background:rgba(234,179,8,.12);color:#a16207;border-color:rgba(234,179,8,.3)">${ico('pause',9)} On Hold</span><span class="tag tag-slate">Cat 1</span></div></div><span class="icon" style="color:var(--text3)">${ico('chevron-right',16)}</span></div>
+      <div id="mNoResults" class="no-results" style="display:none">${ico('search',16)}<br>No projects match</div>
       <div class="sec-label">Quick Stats</div>
       <div class="stat-grid"><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Active Jobs</div></div><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">This Month</div></div><div class="stat-card"><div class="stat-val">12</div><div class="stat-key">Reports</div></div><div class="stat-card"><div class="stat-val">53</div><div class="stat-key">Workers</div></div></div>
     </div>
@@ -940,14 +958,25 @@ function wideHTML(s){
 }
 
 function wHome(){return`
-  <div class="w-topbar2"><div><div class="w-page-title">Projects</div><div class="w-page-sub">All active and completed projects</div></div><div class="w-tb-actions"><button class="btn btn-ghost">${ico('search',13)} Search</button><button class="btn btn-primary" onclick="goTo(1)">${ico('plus',13)} New Report</button></div></div>
+  <div class="w-topbar2"><div><div class="w-page-title">Projects</div><div class="w-page-sub">All active and completed projects</div></div><div class="w-tb-actions"><button class="btn btn-primary" onclick="goTo(1)">${ico('plus',13)} New Report</button></div></div>
   <div class="w-content">
-    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"><div class="stat-card"><div class="stat-val">3</div><div class="stat-key">Active Projects</div></div><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">This Month</div></div><div class="stat-card"><div class="stat-val">12</div><div class="stat-key">Reports</div></div><div class="stat-card"><div class="stat-val">53</div><div class="stat-key">Workers</div></div></div>
-    <div class="w-proj-grid">
-      <div class="w-proj-card" onclick="go(1)"><div class="w-proj-icon">${ico('building-2',17)}</div><div class="w-proj-name">Bethune Annex Water Intrusion</div><div class="w-proj-addr">2225 4th St NW Washington DC 20059</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$43K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">3</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">3 Days</span><span class="tag tag-slate">Category 2</span></div></div>
-      <div class="w-proj-card"><div class="w-proj-icon">${ico('flask-conical',17)}</div><div class="w-proj-name">Chemistry Bldg Putback</div><div class="w-proj-addr">525 College St NW Washington DC</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$11K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">1</div><div class="w-ps-key">Day</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">1 Day</span><span class="tag tag-slate">Sprinkler</span></div></div>
-      <div class="w-proj-card"><div class="w-proj-icon">${ico('cross',17)}</div><div class="w-proj-name">1F-4F Water Intrusion — WHC</div><div class="w-proj-addr">110 Irving St Washington DC 20010</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val" style="color:var(--green)">Done</div><div class="w-ps-key">Status</div></div><div class="w-ps"><div class="w-ps-val">5</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Category 2</span></div></div>
+    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"><div class="stat-card"><div class="stat-val">4</div><div class="stat-key">Active Projects</div></div><div class="stat-card"><div class="stat-val">$43K</div><div class="stat-key">This Month</div></div><div class="stat-card"><div class="stat-val">12</div><div class="stat-key">Reports</div></div><div class="stat-card"><div class="stat-val">53</div><div class="stat-key">Workers</div></div></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="flex:1;position:relative"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3)">${ico('search',14)}</span><input id="wSearchInp" class="search-inp" style="padding-left:34px" placeholder="Search projects…" oninput="filterProjects()" autocomplete="off"/></div>
     </div>
+    <div class="w-chip-row" id="wChipRow">
+      <div class="chip active" onclick="setChip(this,'All')" data-filter="All">All</div>
+      <div class="chip" onclick="setChip(this,'Active')" data-filter="Active">${ico('zap',10)} Active</div>
+      <div class="chip" onclick="setChip(this,'Complete')" data-filter="Complete">${ico('check',10)} Complete</div>
+      <div class="chip" onclick="setChip(this,'On Hold')" data-filter="On Hold">${ico('pause',10)} On Hold</div>
+    </div>
+    <div class="w-proj-grid" id="wProjGrid">
+      <div class="w-proj-card" id="wpc-0" data-status="Active" data-name="bethune annex water intrusion 2225 4th st nw" onclick="go(1)"><div class="w-proj-icon">${ico('building-2',17)}</div><div class="w-proj-name">Bethune Annex Water Intrusion</div><div class="w-proj-addr">2225 4th St NW Washington DC 20059</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$43K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">3</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">Active</span><span class="tag tag-slate">Category 2</span></div></div>
+      <div class="w-proj-card" id="wpc-1" data-status="Active" data-name="chemistry bldg putback 525 college st nw"><div class="w-proj-icon">${ico('flask-conical',17)}</div><div class="w-proj-name">Chemistry Bldg Putback</div><div class="w-proj-addr">525 College St NW Washington DC</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val">$11K</div><div class="w-ps-key">Total</div></div><div class="w-ps"><div class="w-ps-val">1</div><div class="w-ps-key">Day</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-b">Active</span><span class="tag tag-slate">Sprinkler</span></div></div>
+      <div class="w-proj-card" id="wpc-2" data-status="Complete" data-name="1f-4f water intrusion whc 110 irving st"><div class="w-proj-icon">${ico('cross',17)}</div><div class="w-proj-name">1F-4F Water Intrusion — WHC</div><div class="w-proj-addr">110 Irving St Washington DC 20010</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val" style="color:var(--green)">Done</div><div class="w-ps-key">Status</div></div><div class="w-ps"><div class="w-ps-val">5</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-g">${ico('check',9)} Complete</span><span class="tag tag-slate">Category 2</span></div></div>
+      <div class="w-proj-card" id="wpc-3" data-status="On Hold" data-name="howard university hvac remediation 2400 6th st nw"><div class="w-proj-icon">${ico('building-2',17)}</div><div class="w-proj-name">Howard Univ HVAC Remediation</div><div class="w-proj-addr">2400 6th St NW Washington DC 20059</div><div class="w-proj-stats"><div class="w-ps"><div class="w-ps-val" style="color:#a16207">Hold</div><div class="w-ps-key">Status</div></div><div class="w-ps"><div class="w-ps-val">2</div><div class="w-ps-key">Days</div></div></div><div class="proj-meta" style="margin-top:9px"><span class="tag tag-slate" style="background:rgba(234,179,8,.12);color:#a16207;border-color:rgba(234,179,8,.3)">${ico('pause',9)} On Hold</span><span class="tag tag-slate">Category 1</span></div></div>
+    </div>
+    <div id="wNoResults" class="no-results" style="display:none">${ico('search',18)}<br>No projects match your search</div>
   </div>`;}
 
 function wProject(){return`
@@ -1420,6 +1449,71 @@ document.querySelector('#phone-status-bar .ps-icons').innerHTML=
 renderWelcome();
 renderTopbar();
 render();
+
+// ── HOME SCREEN SEARCH & CHIP FILTER ─────────────────────────────
+let activeFilter = 'All';
+
+function setChip(el, filter) {
+  activeFilter = filter;
+  // Update both mobile and desktop chip rows
+  document.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === filter);
+  });
+  filterProjects();
+}
+
+function filterProjects() {
+  const mSearch = document.getElementById('mSearchInp');
+  const wSearch = document.getElementById('wSearchInp');
+  const query = (mSearch?.value || wSearch?.value || '').toLowerCase().trim();
+
+  // Mobile cards
+  const mCards = document.querySelectorAll('#mpc-0, #mpc-1, #mpc-2, #mpc-3');
+  let mVisible = 0;
+  mCards.forEach(card => {
+    const statusMatch = activeFilter === 'All' || card.dataset.status === activeFilter;
+    const searchMatch = !query || card.dataset.name.includes(query);
+    const show = statusMatch && searchMatch;
+    card.classList.toggle('hidden', !show);
+    if (show) mVisible++;
+  });
+  const mNone = document.getElementById('mNoResults');
+  if (mNone) mNone.style.display = mVisible === 0 ? 'block' : 'none';
+
+  // Label update
+  const label = document.getElementById('mProjLabel');
+  if (label) {
+    label.textContent = activeFilter === 'All' ? 'All Projects' :
+      activeFilter === 'Active' ? 'Active Projects' :
+      activeFilter === 'Complete' ? 'Completed Projects' : 'On Hold';
+  }
+
+  // Desktop cards
+  const wCards = document.querySelectorAll('#wpc-0, #wpc-1, #wpc-2, #wpc-3');
+  let wVisible = 0;
+  wCards.forEach(card => {
+    const statusMatch = activeFilter === 'All' || card.dataset.status === activeFilter;
+    const searchMatch = !query || card.dataset.name.includes(query);
+    const show = statusMatch && searchMatch;
+    card.classList.toggle('hidden', !show);
+    if (show) wVisible++;
+  });
+  const wNone = document.getElementById('wNoResults');
+  if (wNone) wNone.style.display = wVisible === 0 ? 'block' : 'none';
+  const wGrid = document.getElementById('wProjGrid');
+  if (wGrid) wGrid.style.display = wVisible === 0 ? 'none' : '';
+}
+
+// Sync search inputs across mobile/desktop
+document.addEventListener('input', e => {
+  if (e.target.id === 'mSearchInp') {
+    const w = document.getElementById('wSearchInp');
+    if (w) w.value = e.target.value;
+  } else if (e.target.id === 'wSearchInp') {
+    const m = document.getElementById('mSearchInp');
+    if (m) m.value = e.target.value;
+  }
+});
 </script>
 </body>
 </html>
