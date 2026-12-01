@@ -1,11 +1,3 @@
 
-
-(async () => {
-  const site = _spPageContextInfo.webAbsoluteUrl;
-  const h = { headers: { Accept: "application/json;odata=nometadata" } };
-  const web = await (await fetch(site + "/_api/web?$select=RequestAccessEmail,UseAccessRequestDefault", h)).json();
-  const owner = await (await fetch(site + "/_api/web/AssociatedOwnerGroup?$select=Id,Title", h)).json();
-  console.log("Associated owner group:", owner.Title, "(Id " + owner.Id + ")");
-  console.log("RequestAccessEmail:", web.RequestAccessEmail || "(empty)");
-  console.log("UseAccessRequestDefault:", web.UseAccessRequestDefault);
-})();
+https://<tenant>.sharepoint.com/sites/<site>/_api/web/AssociatedOwnerGroup?$select=Title
+https://<tenant>.sharepoint.com/sites/<site>/_api/web?$select=RequestAccessEmail,UseAccessRequestDefault
