@@ -1,3 +1,1 @@
-
-https://<tenant>.sharepoint.com/sites/<site>/_api/web/AssociatedOwnerGroup?$select=Title
-https://<tenant>.sharepoint.com/sites/<site>/_api/web?$select=RequestAccessEmail,UseAccessRequestDefault
+https://play.google.com/apps/testing/com.legacyrestoration.ems
